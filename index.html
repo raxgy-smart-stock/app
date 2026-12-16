@@ -269,7 +269,6 @@
 
     .b-issue { background: #fef3c7; color: #92400e; }
     .b-return { background: #d1fae5; color: #065f46; }
-    .b-receive { background: #dbeafe; color: #1e40af; }
     .b-void { background: #fee2e2; color: #991b1b; }
 
     .alert-box {
@@ -727,19 +726,18 @@
       <div id="stockCategoriesContainer"></div>
     </section>
 
-    <!-- 4. ประวัติ -->
+    <!-- 4. ประวัติ (แสดงเฉพาะ เบิก ISSUE และ คืน RETURN) -->
     <section id="tab-log" class="hidden">
       <div class="card">
         <div class="card-title">
-          <span>ประวัติการทำรายการล่าสุด</span>
+          <span>ประวัติการเบิก–คืนล่าสุด</span>
           <span class="muted" id="logCountLabel">แสดง 10 รายการล่าสุด</span>
         </div>
         <div class="row-flex">
-          <select id="logTypeFilter" onchange="resetLogLimitAndRender()" style="flex:1;min-width:120px;">
-            <option value="all">ทุกประเภท</option>
-            <option value="ISSUE">ISSUE</option>
-            <option value="RETURN">RETURN</option>
-            <option value="RECEIVE">RECEIVE</option>
+          <select id="logTypeFilter" onchange="resetLogLimitAndRender()" style="flex:1;min-width:130px;">
+            <option value="all">เบิก & คืน ทั้งหมด</option>
+            <option value="ISSUE">เบิก (ISSUE)</option>
+            <option value="RETURN">คืน (RETURN)</option>
           </select>
           <input type="text" id="logSearch" placeholder="ค้นหารหัส / ชื่อ / บุคลากร / ห้อง" oninput="resetLogLimitAndRender()" style="flex:2;min-width:150px;" />
         </div>
@@ -951,7 +949,7 @@
       issue: { theme: 'theme-issue', title: '📤 เบิกเวชภัณฑ์ (ISSUE)' },
       return: { theme: 'theme-return', title: '📥 คืนเวชภัณฑ์ (RETURN)' },
       stock: { theme: 'theme-stock', title: '📦 สต็อกคงเหลือตามหมวดหมู่' },
-      log: { theme: 'theme-log', title: '📋 ประวัติการทำรายการ' },
+      log: { theme: 'theme-log', title: '📋 ประวัติการเบิก–คืน' },
       admin: { theme: 'theme-admin', title: '🛡️ จัดการสต็อก (Admin)' }
     };
 
@@ -1619,7 +1617,6 @@
         return '<span class="badge b-void">Void</span>';
       }
       if (type === 'RETURN') return '<span class="badge b-return">RETURN</span>';
-      if (type === 'RECEIVE') return '<span class="badge b-receive">RECEIVE</span>';
       return '<span class="badge b-issue">ISSUE</span>';
     }
 
@@ -1638,7 +1635,9 @@
 
       const adminMode = isCurrentAdmin();
 
+      // แสดงเฉพาะการเบิก (ISSUE) และคืน (RETURN) ไม่รวม RECEIVE
       const filtered = STATE.logs.filter(r => {
+        if (r.type !== 'ISSUE' && r.type !== 'RETURN') return false;
         if (typeFilter !== 'all' && r.type !== typeFilter) return false;
         const hay = `${r.code} ${r.name} ${r.staff_name} ${r.staff_id} ${r.lot_no} ${r.note} ${r.status}`.toLowerCase();
         if (q && !hay.includes(q)) return false;
@@ -1649,7 +1648,7 @@
       labelEl.textContent = `แสดง ${visible.length} จาก ${filtered.length} รายการ`;
 
       if (visible.length === 0) {
-        listEl.innerHTML = '<div class="card"><div class="muted">ไม่พบประวัติรายการ</div></div>';
+        listEl.innerHTML = '<div class="card"><div class="muted">ไม่พบประวัติการเบิก–คืน</div></div>';
         moreWrap.innerHTML = '';
         return;
       }
