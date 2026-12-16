@@ -10,7 +10,7 @@
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
     :root {
-      --bg: #f6f7fb;
+      --bg: #fffbf2;
       --card: #ffffff;
       --text: #1f2937;
       --muted: #6b7280;
@@ -30,7 +30,7 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 86px;
+      padding-bottom: 92px;
     }
 
     body.theme-issue {
@@ -214,6 +214,13 @@
       background: #fff5f5;
     }
 
+    .icon-btn.perm-del {
+      color: #fff;
+      border-color: #991b1b;
+      background: #dc2626;
+      font-weight: 700;
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -298,6 +305,12 @@
       overflow: hidden;
     }
 
+    .log-acc.is-void-row {
+      background: #fffafa;
+      border-color: #fecaca;
+      opacity: 0.9;
+    }
+
     .log-summary {
       padding: 10px 12px;
       display: flex;
@@ -321,10 +334,22 @@
       text-overflow: ellipsis;
     }
 
+    .log-title.strike {
+      text-decoration: line-through;
+      color: #991b1b;
+    }
+
     .log-meta {
       font-size: 11px;
       color: var(--muted);
       margin-top: 2px;
+    }
+
+    .audit-note-line {
+      font-size: 11px;
+      color: #7c3aed;
+      margin-top: 3px;
+      font-weight: 600;
     }
 
     .log-detail {
@@ -382,20 +407,20 @@
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      padding: 6px 2px env(safe-area-inset-bottom);
+      padding: 7px 2px env(safe-area-inset-bottom);
       z-index: 50;
-      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
     }
 
     .nav-btn {
       background: none;
       border: none;
-      padding: 6px 2px;
-      border-radius: 10px;
+      padding: 5px 2px;
+      border-radius: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 3px;
       font-size: 11px;
       font-weight: 700;
       color: var(--muted);
@@ -408,8 +433,13 @@
     }
 
     .nav-btn span.ico {
-      font-size: 16px;
-      line-height: 1;
+      font-size: 24px;
+      line-height: 1.05;
+      transition: transform 0.14s ease;
+    }
+
+    .nav-btn.active span.ico {
+      transform: scale(1.1);
     }
 
     .modal-backdrop {
@@ -443,6 +473,15 @@
       overflow: hidden;
     }
 
+    .admin-locked-box {
+      background: #fff1f2;
+      border: 1px dashed #fda4af;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      color: #9f1239;
+    }
+
     .muted { color: var(--muted); font-size: 12px; }
     .hidden { display: none !important; }
   </style>
@@ -469,7 +508,7 @@
   <div class="container">
     <div id="globalNotice"></div>
 
-    <!-- หน้า 1: เบิก (FIFO อัตโนมัติ ไม่ต้องเลือก Lot) -->
+    <!-- 1. เบิก (FIFO อัตโนมัติ ไม่ต้องเลือก Lot) -->
     <section id="tab-issue">
       <div class="card">
         <div class="card-title">
@@ -533,7 +572,7 @@
       </div>
     </section>
 
-    <!-- หน้า 2: คืน (เลือก Lot ได้) -->
+    <!-- 2. คืน (เลือก Lot ได้) -->
     <section id="tab-return" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -600,7 +639,7 @@
       </div>
     </section>
 
-    <!-- หน้า 3: สต็อก (แยกการ์ดหมวดหมู่ + แยกสี) -->
+    <!-- 3. สต็อก (อยู่ก่อนแอดมิน + มีปุ่มแก้ไข/ลบเฉพาะ Admin) -->
     <section id="tab-stock" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -612,7 +651,7 @@
       <div id="stockCategoriesContainer"></div>
     </section>
 
-    <!-- หน้า 4: ประวัติ (10 รายการล่าสุด พับเปิดดูได้) -->
+    <!-- 4. ประวัติ (10 รายการล่าสุด พับเปิดดูได้ + ระบุคนแก้/เวลา + ขีดเส้นเมื่อลบโดย Staff + ลบถาวรได้เฉพาะ Admin) -->
     <section id="tab-log" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -633,53 +672,76 @@
       <div style="text-align:center;margin-top:8px;" id="logMoreWrap"></div>
     </section>
 
-    <!-- หน้า 5: แอดมิน -->
+    <!-- 5. แอดมิน (ล็อกไม่ให้กรอกถ้าไม่ใช่รหัส Admin) -->
     <section id="tab-admin" class="hidden">
-      <div class="card">
-        <div class="card-title"><span>📥 รับเข้าสต็อก RECEIVE (เฉพาะ Admin)</span></div>
-        <div style="margin-bottom:8px;">
-          <label class="muted">เลือกรายการสินค้า</label>
-          <select id="recItemSelect" style="margin-top:4px;"></select>
+      <div id="adminLockedPanel" class="card">
+        <div class="admin-locked-box">
+          <div style="font-size:16px;font-weight:700;margin-bottom:6px;">🔒 หน้านี้สำหรับผู้ดูแลระบบ (Admin) เท่านั้น</div>
+          <div class="muted" style="color:#881337;margin-bottom:10px;">
+            กรุณาเข้าสู่ระบบด้วยรหัสบุคลากร 6 หลักที่มีบทบาทเป็น Admin จึงจะกรอกรับเข้าหรือเพิ่มสินค้าใหม่ได้
+          </div>
+          <button class="btn btn-accent" onclick="openStaffModal(null, 'กรอกรหัส Admin', 'กรอกรหัสบุคลากร 6 หลักที่มีสิทธิ์ Admin')">
+            🔑 กรอกรหัส Admin
+          </button>
         </div>
-        <div class="row-flex" style="margin-bottom:8px;">
-          <div style="flex:1;min-width:130px;">
-            <label class="muted">Lot Number</label>
-            <input type="text" id="recLotInput" placeholder="เช่น G2-2606" style="margin-top:4px;" />
-          </div>
-          <div style="flex:1;min-width:130px;">
-            <label class="muted">วันหมดอายุ (EXP)</label>
-            <input type="date" id="recExpInput" style="margin-top:4px;" />
-          </div>
-          <div style="width:92px;">
-            <label class="muted">จำนวน</label>
-            <input type="number" id="recQtyInput" min="1" value="1" style="margin-top:4px;" />
-          </div>
-        </div>
-        <input type="text" id="recNoteInput" placeholder="เหตุผล / หมายเหตุ (ถ้ามี)" style="margin-bottom:10px;" />
-        <button class="btn btn-accent" style="width:100%;" onclick="submitReceive()">บันทึกรับเข้าสต็อก</button>
       </div>
 
-      <div class="card">
-        <div class="card-title"><span>➕ เพิ่มรายการสินค้าใหม่ (เฉพาะ Admin)</span></div>
-        <div class="row-flex" style="margin-bottom:8px;">
-          <input type="text" id="newItemCode" placeholder="รหัส เช่น ORI-0009" style="flex:1;min-width:130px;" />
-          <input type="text" id="newItemCat" placeholder="หมวด เช่น Syringe" style="flex:1;min-width:130px;" />
+      <div id="adminUnlockedPanel" class="hidden">
+        <div class="card">
+          <div class="card-title"><span>📥 รับเข้าสต็อก RECEIVE (เฉพาะ Admin)</span></div>
+          <div style="margin-bottom:8px;">
+            <label class="muted">เลือกรายการสินค้า</label>
+            <select id="recItemSelect" style="margin-top:4px;"></select>
+          </div>
+          <div class="row-flex" style="margin-bottom:8px;">
+            <div style="flex:1;min-width:130px;">
+              <label class="muted">Lot Number</label>
+              <input type="text" id="recLotInput" placeholder="เช่น G2-2606" style="margin-top:4px;" />
+            </div>
+            <div style="flex:1;min-width:130px;">
+              <label class="muted">วันหมดอายุ (EXP)</label>
+              <input type="date" id="recExpInput" style="margin-top:4px;" />
+            </div>
+            <div style="width:92px;">
+              <label class="muted">จำนวน</label>
+              <input type="number" id="recQtyInput" min="1" value="1" style="margin-top:4px;" />
+            </div>
+          </div>
+          <input type="text" id="recNoteInput" placeholder="เหตุผล / หมายเหตุ (ถ้ามี)" style="margin-bottom:10px;" />
+          <label class="check-confirm" style="margin-top:0;margin-bottom:10px;">
+            <input type="checkbox" id="recConfirmCheck" />
+            <span>ยืนยันข้อมูล Lot วันหมดอายุ และจำนวนรับเข้าถูกต้อง</span>
+          </label>
+          <button class="btn btn-accent" style="width:100%;" onclick="submitReceive()">บันทึกรับเข้าสต็อก</button>
         </div>
-        <input type="text" id="newItemName" placeholder="ชื่อเวชภัณฑ์" style="margin-bottom:8px;" />
-        <div class="row-flex" style="margin-bottom:8px;">
-          <input type="text" id="newItemType" placeholder="ชนิด (ถ้ามี)" style="flex:1;" />
-          <input type="text" id="newItemSize" placeholder="ขนาด (ถ้ามี)" style="flex:1;" />
+
+        <div class="card">
+          <div class="card-title"><span>➕ เพิ่มรายการสินค้าใหม่ (เฉพาะ Admin)</span></div>
+          <div class="row-flex" style="margin-bottom:8px;">
+            <input type="text" id="newItemCode" placeholder="รหัส เช่น ORI-0009" style="flex:1;min-width:130px;" />
+            <input type="text" id="newItemCat" placeholder="หมวด เช่น Syringe" style="flex:1;min-width:130px;" />
+          </div>
+          <input type="text" id="newItemName" placeholder="ชื่อเวชภัณฑ์" style="margin-bottom:8px;" />
+          <div class="row-flex" style="margin-bottom:8px;">
+            <input type="text" id="newItemType" placeholder="ชนิด (ถ้ามี)" style="flex:1;" />
+            <input type="text" id="newItemSize" placeholder="ขนาด (ถ้ามี)" style="flex:1;" />
+          </div>
+          <div class="row-flex" style="margin-bottom:10px;">
+            <input type="text" id="newItemUnit" placeholder="หน่วย เช่น ชิ้น" value="ชิ้น" style="flex:1;" />
+            <input type="number" id="newItemMin" placeholder="Min" value="0" min="0" style="flex:1;" />
+            <input type="number" id="newItemMax" placeholder="Max" value="0" min="0" style="flex:1;" />
+          </div>
+          <label class="check-confirm" style="margin-top:0;margin-bottom:10px;">
+            <input type="checkbox" id="newItemConfirmCheck" />
+            <span>ยืนยันรายละเอียดเวชภัณฑ์ใหม่ถูกต้อง</span>
+          </label>
+          <button class="btn btn-soft" style="width:100%;" onclick="submitNewItem()">บันทึกสินค้าใหม่</button>
         </div>
-        <div class="row-flex" style="margin-bottom:10px;">
-          <input type="text" id="newItemUnit" placeholder="หน่วย เช่น ชิ้น" value="ชิ้น" style="flex:1;" />
-          <input type="number" id="newItemMin" placeholder="Min" value="0" min="0" style="flex:1;" />
-          <input type="number" id="newItemMax" placeholder="Max" value="0" min="0" style="flex:1;" />
-        </div>
-        <button class="btn btn-soft" style="width:100%;" onclick="submitNewItem()">บันทึกสินค้าใหม่</button>
       </div>
     </section>
   </div>
 
+  <!-- แถบล่าง 5 ปุ่ม: เบิก · คืน · สต็อก · ประวัติ · แอดมิน -->
   <nav class="bottom-nav">
     <button class="nav-btn active" id="nav-issue" onclick="switchTab('issue')">
       <span class="ico">📤</span>เบิก
@@ -698,6 +760,7 @@
     </button>
   </nav>
 
+  <!-- Modal กรอกรหัสบุคลากร -->
   <div class="modal-backdrop" id="staffModal">
     <div class="modal-box">
       <div class="card-title">
@@ -715,6 +778,7 @@
     </div>
   </div>
 
+  <!-- Modal แก้ไขประวัติ -->
   <div class="modal-backdrop" id="editLogModal">
     <div class="modal-box">
       <div class="card-title">
@@ -726,13 +790,71 @@
         <label class="muted">จำนวนใหม่</label>
         <input type="number" id="editLogQty" min="1" style="margin-top:4px;" />
       </div>
-      <div style="margin-bottom:10px;">
+      <div style="margin-bottom:8px;">
         <label class="muted">เหตุผล / หมายเหตุ</label>
         <input type="text" id="editLogNote" style="margin-top:4px;" />
       </div>
+      <label class="check-confirm" style="margin-top:4px;margin-bottom:10px;">
+        <input type="checkbox" id="editLogConfirmCheck" />
+        <span>ยืนยันการแก้ไขข้อมูลรายการนี้</span>
+      </label>
       <div class="row-flex" style="justify-content:flex-end;">
         <button class="btn" style="background:#f3f4f6;" onclick="closeEditLogModal()">ยกเลิก</button>
         <button class="btn btn-accent" onclick="saveEditLog()">บันทึกการแก้ไข</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แก้ไขสินค้าในหน้าสต็อก (เฉพาะ Admin) -->
+  <div class="modal-backdrop" id="editItemModal">
+    <div class="modal-box">
+      <div class="card-title">
+        <span>✏️ แก้ไขข้อมูลสินค้า</span>
+        <button class="icon-btn" onclick="closeEditItemModal()">✕</button>
+      </div>
+      <input type="hidden" id="editItemCode" />
+      <div class="muted" id="editItemCodeLabel" style="margin-bottom:8px;font-weight:700;"></div>
+      <div style="margin-bottom:8px;">
+        <label class="muted">ชื่อเวชภัณฑ์</label>
+        <input type="text" id="editItemName" style="margin-top:4px;" />
+      </div>
+      <div class="row-flex" style="margin-bottom:8px;">
+        <div style="flex:1;">
+          <label class="muted">หมวด</label>
+          <input type="text" id="editItemCat" style="margin-top:4px;" />
+        </div>
+        <div style="flex:1;">
+          <label class="muted">หน่วย</label>
+          <input type="text" id="editItemUnit" style="margin-top:4px;" />
+        </div>
+      </div>
+      <div class="row-flex" style="margin-bottom:8px;">
+        <div style="flex:1;">
+          <label class="muted">ชนิด</label>
+          <input type="text" id="editItemType" style="margin-top:4px;" />
+        </div>
+        <div style="flex:1;">
+          <label class="muted">ขนาด</label>
+          <input type="text" id="editItemSize" style="margin-top:4px;" />
+        </div>
+      </div>
+      <div class="row-flex" style="margin-bottom:8px;">
+        <div style="flex:1;">
+          <label class="muted">Min</label>
+          <input type="number" id="editItemMin" min="0" style="margin-top:4px;" />
+        </div>
+        <div style="flex:1;">
+          <label class="muted">Max</label>
+          <input type="number" id="editItemMax" min="0" style="margin-top:4px;" />
+        </div>
+      </div>
+      <label class="check-confirm" style="margin-top:4px;margin-bottom:10px;">
+        <input type="checkbox" id="editItemConfirmCheck" />
+        <span>ยืนยันการแก้ไขข้อมูลสินค้านี้</span>
+      </label>
+      <div class="row-flex" style="justify-content:flex-end;">
+        <button class="btn" style="background:#f3f4f6;" onclick="closeEditItemModal()">ยกเลิก</button>
+        <button class="btn btn-accent" onclick="saveEditItem()">บันทึกการแก้ไข</button>
       </div>
     </div>
   </div>
@@ -839,6 +961,17 @@
         || { staff_id: norm, name: norm, role: 'staff' };
     }
 
+    function isCurrentAdmin() {
+      const st = getCurrentStaffObj();
+      return !!(st && String(st.role || '').toLowerCase() === 'admin');
+    }
+
+    function updateAdminPanelVisibility() {
+      const unlocked = isCurrentAdmin();
+      document.getElementById('adminLockedPanel').classList.toggle('hidden', unlocked);
+      document.getElementById('adminUnlockedPanel').classList.toggle('hidden', !unlocked);
+    }
+
     function updateStaffBar() {
       const st = getCurrentStaffObj();
       const pill = document.getElementById('staffPillBtn');
@@ -851,6 +984,9 @@
         pill.textContent = '👤 กรอกรหัสบุคลากร';
         bar.textContent = 'ยังไม่ระบุรหัสบุคลากร · กรอกรหัส 6 หลักเพื่อใช้งานได้ทันที (ไม่ต้องใช้รหัสผ่าน)';
       }
+      updateAdminPanelVisibility();
+      renderStock();
+      renderLogs();
     }
 
     function openStaffModal(afterFn = null, titleText = 'กรอกรหัสบุคลากร', descText = 'ใช้รหัสบุคลากร 6 หลักเพื่อระบุตัวตน (ไม่ต้องใช้รหัสผ่าน)') {
@@ -912,6 +1048,7 @@
 
       if (tabName === 'stock') renderStock();
       if (tabName === 'log') renderLogs();
+      if (tabName === 'admin') updateAdminPanelVisibility();
     }
 
     function isQuarantineLot(lotObj) {
@@ -925,10 +1062,9 @@
         .sort((a, b) => (a.row_num || 0) - (b.row_num || 0));
     }
 
-    function pickFifoLotForIssue(code, reqQty) {
+    function pickFifoLotForIssue(code) {
       const lots = getFifoLotsForCode(code).filter(l => Number(l.qty || 0) > 0);
-      if (lots.length === 0) return null;
-      return lots[0];
+      return lots.length > 0 ? lots[0] : null;
     }
 
     function populateItemSelects() {
@@ -955,7 +1091,7 @@
         return;
       }
       const item = STATE.items.find(i => i.code === code);
-      const fifoLot = pickFifoLotForIssue(code, 1);
+      const fifoLot = pickFifoLotForIssue(code);
       const avail = item ? Number(item.avail_qty || 0) : 0;
       if (fifoLot) {
         infoEl.textContent = `Lot ตาม FIFO อัตโนมัติ: ${fifoLot.lot_no} (EXP: ${fifoLot.exp_date || '-'}) · คงเหลือใช้ได้รวม: ${avail} ${item ? item.unit : ''}`;
@@ -988,11 +1124,7 @@
 
       await stopScannerIfRunning();
       boxEl.classList.remove('hidden');
-      if (!qrScanner) {
-        qrScanner = new Html5Qrcode(boxId);
-      } else {
-        qrScanner = new Html5Qrcode(boxId);
-      }
+      qrScanner = new Html5Qrcode(boxId);
 
       try {
         await qrScanner.start(
@@ -1052,7 +1184,7 @@
         const foundLot = STATE.lots.find(l => l.code === code && l.lot_no === lotNo);
         expDate = foundLot ? (foundLot.exp_date || '') : '';
       } else {
-        const fifoLot = pickFifoLotForIssue(code, qty);
+        const fifoLot = pickFifoLotForIssue(code);
         lotNo = fifoLot ? fifoLot.lot_no : 'FIFO';
         expDate = fifoLot ? (fifoLot.exp_date || '') : '';
       }
@@ -1188,8 +1320,11 @@
     function renderStock() {
       const q = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
       const container = document.getElementById('stockCategoriesContainer');
+      if (!container) return;
 
+      const adminMode = isCurrentAdmin();
       const grouped = {};
+
       STATE.items.forEach(it => {
         const lots = STATE.lots.filter(l => l.code === it.code);
         const lotSummary = lots.map(l => `${l.lot_no || '-'}(${Number(l.qty || 0)},${l.lot_status || ''})`).join(', ');
@@ -1219,9 +1354,16 @@
               }).join('')
             : '<span class="muted">ยังไม่มีข้อมูล Lot</span>';
 
+          const adminActions = adminMode
+            ? `<div class="row-flex" style="gap:4px;margin-top:6px;justify-content:flex-end;">
+                 <button class="icon-btn" title="แก้ไขสินค้า" onclick="openEditItemModal('${escapeHtml(item.code)}')">✏️</button>
+                 <button class="icon-btn del" title="ลบสินค้า" onclick="deleteStockItem('${escapeHtml(item.code)}','${escapeHtml(item.name)}')">🗑️</button>
+               </div>`
+            : '';
+
           return `
             <div class="stock-row">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <div>
                   <div style="font-size:13px;font-weight:700;">${escapeHtml(item.code)} · ${escapeHtml(item.name)}</div>
                   ${item.spec ? `<div class="muted">${escapeHtml(item.spec)}</div>` : ''}
@@ -1230,6 +1372,7 @@
                 <div style="text-align:right;white-space:nowrap;">
                   <div style="font-size:15px;font-weight:700;color:${isLow ? '#dc2626' : '#1f2937'};">${avail} ${escapeHtml(item.unit)}</div>
                   ${item.stock_status ? `<span class="badge ${isLow ? 'b-void' : 'b-return'}">${escapeHtml(item.stock_status)}</span>` : ''}
+                  ${adminActions}
                 </div>
               </div>
             </div>
@@ -1246,6 +1389,78 @@
           </div>
         `;
       }).join('');
+    }
+
+    function openEditItemModal(code) {
+      if (!isCurrentAdmin()) {
+        alert('เฉพาะ Admin เท่านั้นที่แก้ไขข้อมูลสินค้าได้');
+        return;
+      }
+      const it = STATE.items.find(x => x.code === code);
+      if (!it) return;
+      document.getElementById('editItemCode').value = it.code;
+      document.getElementById('editItemCodeLabel').textContent = `รหัสสินค้า: ${it.code}`;
+      document.getElementById('editItemName').value = it.name || '';
+      document.getElementById('editItemCat').value = it.category || '';
+      document.getElementById('editItemUnit').value = it.unit || 'ชิ้น';
+      document.getElementById('editItemType').value = it.type_spec || '';
+      document.getElementById('editItemSize').value = it.size_spec || '';
+      document.getElementById('editItemMin').value = Number(it.min_qty || 0);
+      document.getElementById('editItemMax').value = Number(it.max_qty || 0);
+      document.getElementById('editItemConfirmCheck').checked = false;
+      document.getElementById('editItemModal').classList.add('show');
+    }
+
+    function closeEditItemModal() {
+      document.getElementById('editItemModal').classList.remove('show');
+    }
+
+    function saveEditItem() {
+      if (!document.getElementById('editItemConfirmCheck').checked) {
+        alert('กรุณาติ๊กยืนยันการแก้ไขข้อมูลสินค้านี้ก่อนบันทึก');
+        return;
+      }
+      const payload = {
+        code: document.getElementById('editItemCode').value.trim(),
+        name: document.getElementById('editItemName').value.trim(),
+        category: document.getElementById('editItemCat').value.trim() || 'ทั่วไป',
+        unit: document.getElementById('editItemUnit').value.trim() || 'ชิ้น',
+        type_spec: document.getElementById('editItemType').value.trim(),
+        size_spec: document.getElementById('editItemSize').value.trim(),
+        min_qty: Number(document.getElementById('editItemMin').value || 0),
+        max_qty: Number(document.getElementById('editItemMax').value || 0)
+      };
+      if (!payload.code || !payload.name) {
+        alert('กรุณากรอกชื่อเวชภัณฑ์');
+        return;
+      }
+      closeEditItemModal();
+      ensureStaffThen(async (staffId) => {
+        try {
+          const res = await apiCall('editItem', { staff_id: staffId, ...payload });
+          await refreshData(false);
+          showNotice(res.message || 'แก้ไขข้อมูลสินค้าแล้ว', 'ok');
+        } catch (err) {
+          showNotice(err.message || 'แก้ไขสินค้าไม่สำเร็จ', 'danger');
+        }
+      }, 'ยืนยันรหัส Admin', 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่แก้ไขข้อมูลสินค้าได้');
+    }
+
+    function deleteStockItem(code, name) {
+      if (!isCurrentAdmin()) {
+        alert('เฉพาะ Admin เท่านั้นที่ลบสินค้าได้');
+        return;
+      }
+      if (!confirm(`ยืนยันนำสินค้า "${code} · ${name}" ออกจากรายการสต็อกที่ใช้งานหรือไม่?`)) return;
+      ensureStaffThen(async (staffId) => {
+        try {
+          const res = await apiCall('deleteItem', { staff_id: staffId, code });
+          await refreshData(false);
+          showNotice(res.message || 'ลบสินค้าเรียบร้อยแล้ว', 'ok');
+        } catch (err) {
+          showNotice(err.message || 'ลบสินค้าไม่สำเร็จ', 'danger');
+        }
+      }, 'ยืนยันรหัส Admin', 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่ลบสินค้าได้');
     }
 
     function resetLogLimitAndRender() {
@@ -1267,12 +1482,20 @@
       return '<span class="badge b-issue">ISSUE</span>';
     }
 
+    function extractAuditBadgeText(note) {
+      const matches = String(note || '').match(/\[(?:แก้ไข|ยกเลิก[^\]]*)โดย[^\]]+\]/g);
+      return matches && matches.length > 0 ? matches[matches.length - 1] : '';
+    }
+
     function renderLogs() {
       const typeFilter = document.getElementById('logTypeFilter').value;
       const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const listEl = document.getElementById('logAccordionList');
       const moreWrap = document.getElementById('logMoreWrap');
       const labelEl = document.getElementById('logCountLabel');
+      if (!listEl) return;
+
+      const adminMode = isCurrentAdmin();
 
       const filtered = STATE.logs.filter(r => {
         if (typeFilter !== 'all' && r.type !== typeFilter) return false;
@@ -1292,23 +1515,33 @@
 
       listEl.innerHTML = visible.map((r, i) => {
         const isVoid = String(r.status || '').toLowerCase() === 'void';
+        const auditText = extractAuditBadgeText(r.note);
         const accId = 'acc-' + i + '-' + String(r.log_id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+        const actionButtons = `
+          <div class="row-flex" style="gap:4px;" onclick="event.stopPropagation();">
+            ${!isVoid ? `
+              <button class="icon-btn" title="แก้ไขรายการ" onclick="openEditLogModal('${escapeHtml(r.log_id)}', ${Number(r.qty || 0)}, '${escapeHtml(r.note || '')}')">✏️</button>
+              <button class="icon-btn del" title="ขีดฆ่า / ตั้งสถานะ Void" onclick="deleteLogItem('${escapeHtml(r.log_id)}')">🗑️</button>
+            ` : ''}
+            ${adminMode ? `
+              <button class="icon-btn perm-del" title="ลบถาวร (เฉพาะ Admin)" onclick="permanentDeleteLogItem('${escapeHtml(r.log_id)}')">✖</button>
+            ` : ''}
+          </div>
+        `;
+
         return `
-          <div class="log-acc" id="${accId}">
+          <div class="log-acc ${isVoid ? 'is-void-row' : ''}" id="${accId}">
             <div class="log-summary" onclick="document.getElementById('${accId}').classList.toggle('open')">
               <div class="log-summary-main">
-                <div class="log-title">
+                <div class="log-title ${isVoid ? 'strike' : ''}">
                   ${typeBadge(r.type, r.status)}
                   <span>${escapeHtml(r.code)} · ${escapeHtml(r.name)} (×${Number(r.qty || 0)})</span>
                 </div>
                 <div class="log-meta">${escapeHtml(r.time)} · ${escapeHtml(r.staff_name || r.staff_id || '-')}</div>
+                ${auditText ? `<div class="audit-note-line">${escapeHtml(auditText)}</div>` : ''}
               </div>
-              <div class="row-flex" style="gap:4px;" onclick="event.stopPropagation();">
-                ${!isVoid ? `
-                  <button class="icon-btn" title="แก้ไขรายการ" onclick="openEditLogModal('${escapeHtml(r.log_id)}', ${Number(r.qty || 0)}, '${escapeHtml(r.note || '')}')">✏️</button>
-                  <button class="icon-btn del" title="ตั้งสถานะเป็น Void" onclick="deleteLogItem('${escapeHtml(r.log_id)}')">🗑️</button>
-                ` : ''}
-              </div>
+              ${actionButtons}
             </div>
             <div class="log-detail">
               <div><strong>TxnID:</strong> ${escapeHtml(r.log_id)} · <strong>สถานะ:</strong> ${escapeHtml(r.status || 'Active')}</div>
@@ -1331,6 +1564,7 @@
       document.getElementById('editLogId').value = logId;
       document.getElementById('editLogQty').value = qty;
       document.getElementById('editLogNote').value = note;
+      document.getElementById('editLogConfirmCheck').checked = false;
       document.getElementById('editLogModal').classList.add('show');
     }
 
@@ -1339,6 +1573,10 @@
     }
 
     function saveEditLog() {
+      if (!document.getElementById('editLogConfirmCheck').checked) {
+        alert('กรุณาติ๊กยืนยันการแก้ไขรายการนี้ก่อนบันทึก');
+        return;
+      }
       const logId = document.getElementById('editLogId').value;
       const qty = Number(document.getElementById('editLogQty').value || 0);
       const note = document.getElementById('editLogNote').value.trim();
@@ -1359,19 +1597,44 @@
     }
 
     function deleteLogItem(logId) {
-      if (!confirm('ยืนยันตั้งสถานะรายการนี้เป็น Void ใช่หรือไม่? (ไม่ลบแถวออกจากชีต)')) return;
+      if (!confirm('ยืนยันขีดฆ่าและตั้งสถานะรายการนี้เป็น Void ใช่หรือไม่? (รายการจะยังค้างอยู่เพื่อป้องกันการกดผิด)')) return;
       ensureStaffThen(async (staffId) => {
         try {
           const res = await apiCall('deleteLog', { staff_id: staffId, log_id: logId });
           await refreshData(false);
-          showNotice(res.message || 'ตั้งสถานะเป็น Void แล้ว', 'ok');
+          showNotice(res.message || 'ขีดฆ่ารายการเรียบร้อยแล้ว', 'ok');
         } catch (err) {
           showNotice(err.message || 'ทำรายการไม่สำเร็จ', 'danger');
         }
       }, 'ยืนยันรหัสบุคลากรเพื่อตั้งสถานะ Void', 'กรอกรหัสบุคลากร 6 หลักเพื่อยืนยัน');
     }
 
+    function permanentDeleteLogItem(logId) {
+      if (!isCurrentAdmin()) {
+        alert('เฉพาะ Admin เท่านั้นที่ลบถาวรได้');
+        return;
+      }
+      if (!confirm('⚠️ ยืนยัน "ลบถาวร" รายการประวัตินี้ออกจากชีตใช่หรือไม่? เมื่อลบแล้วจะกู้คืนจากหน้าเว็บไม่ได้')) return;
+      ensureStaffThen(async (staffId) => {
+        try {
+          const res = await apiCall('permanentDeleteLog', { staff_id: staffId, log_id: logId });
+          await refreshData(false);
+          showNotice(res.message || 'ลบถาวรเรียบร้อยแล้ว', 'ok');
+        } catch (err) {
+          showNotice(err.message || 'ลบถาวรไม่สำเร็จ', 'danger');
+        }
+      }, 'ยืนยันรหัส Admin เพื่อลบถาวร', 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่ลบประวัติถาวรได้');
+    }
+
     function submitReceive() {
+      if (!isCurrentAdmin()) {
+        alert('เฉพาะ Admin เท่านั้นที่รับเข้าสต็อกได้');
+        return;
+      }
+      if (!document.getElementById('recConfirmCheck').checked) {
+        alert('กรุณาติ๊กยืนยันข้อมูลรับเข้าก่อนกดบันทึก');
+        return;
+      }
       const code = document.getElementById('recItemSelect').value;
       const lotNo = document.getElementById('recLotInput').value.trim();
       const expDate = document.getElementById('recExpInput').value;
@@ -1389,6 +1652,7 @@
           document.getElementById('recLotInput').value = '';
           document.getElementById('recQtyInput').value = 1;
           document.getElementById('recNoteInput').value = '';
+          document.getElementById('recConfirmCheck').checked = false;
           await refreshData(false);
           showNotice(res.message || 'บันทึกรับเข้าสต็อกแล้ว', 'ok');
         } catch (err) {
@@ -1398,6 +1662,14 @@
     }
 
     function submitNewItem() {
+      if (!isCurrentAdmin()) {
+        alert('เฉพาะ Admin เท่านั้นที่เพิ่มสินค้าใหม่ได้');
+        return;
+      }
+      if (!document.getElementById('newItemConfirmCheck').checked) {
+        alert('กรุณาติ๊กยืนยันรายละเอียดเวชภัณฑ์ใหม่ก่อนบันทึก');
+        return;
+      }
       const code = document.getElementById('newItemCode').value.trim();
       const name = document.getElementById('newItemName').value.trim();
       const category = document.getElementById('newItemCat').value.trim() || 'ทั่วไป';
@@ -1429,6 +1701,7 @@
           document.getElementById('newItemName').value = '';
           document.getElementById('newItemType').value = '';
           document.getElementById('newItemSize').value = '';
+          document.getElementById('newItemConfirmCheck').checked = false;
           await refreshData(false);
           showNotice(res.message || 'เพิ่มสินค้าแล้ว', 'ok');
         } catch (err) {
