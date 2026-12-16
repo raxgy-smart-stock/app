@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>OR Smart Stock</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f4f2fb;--card:#fff;--tx:#272437;--mut:#6f6a80;--bd:#e6e1f3;
+  --ok:#1f8a5b;--okb:#dcf4e8;--bad:#c93b5b;--badb:#fde3e8;--warn:#b06c0b;--warnb:#fdeed3;
+  --sh:0 6px 20px rgba(39,36,55,.08);
+  --p:#7c6bd6;--p2:#5aa9e6;--pb:#eeeafc;--hdr:linear-gradient(135deg,#7c6bd6,#5aa9e6);--btn:linear-gradient(135deg,#7c6bd6,#5aa9e6)
+}
+body[data-mode="issue"]{--p:#7c6bd6;--p2:#5aa9e6;--pb:#eeeafc;--hdr:linear-gradient(135deg,#7c6bd6,#5aa9e6);--btn:linear-gradient(135deg,#7c6bd6,#668ef0)}
+body[data-mode="return"]{--p:#148b69;--p2:#2bb690;--pb:#dff5ee;--hdr:linear-gradient(135deg,#148b69,#2bb690);--btn:linear-gradient(135deg,#148b69,#22a682)}
+body[data-mode="recv"]{--p:#c96d08;--p2:#f29d1c;--pb:#fef0d8;--hdr:linear-gradient(135deg,#c96d08,#f29d1c);--btn:linear-gradient(135deg,#c96d08,#e88d10)}
+body[data-mode="stock"]{--p:#0277bd;--p2:#29b6f6;--pb:#e1f5fe;--hdr:linear-gradient(135deg,#0277bd,#29b6f6);--btn:linear-gradient(135deg,#0277bd,#189ce0)}
+body[data-mode="log"]{--p:#6854e8;--p2:#9b6ef3;--pb:#ece8fe;--hdr:linear-gradient(135deg,#6854e8,#9b6ef3);--btn:linear-gradient(135deg,#6854e8,#8660f0)}
+body[data-mode="admin"]{--p:#c23856;--p2:#e5637e;--pb:#fde6ec;--hdr:linear-gradient(135deg,#c23856,#e5637e);--btn:linear-gradient(135deg,#c23856,#d94c6a)}
+
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#171522;--card:#232033;--tx:#f1eefb;--mut:#a8a2bd;--bd:#38344e;
+    --ok:#5fd0a0;--okb:#1d3a2f;--bad:#ff8396;--badb:#432530;--warn:#f1b555;--warnb:#3d3120;
+    --sh:0 6px 22px rgba(0,0,0,.42)
+  }
+  body[data-mode="issue"]{--p:#a696f0;--p2:#6eb8f5;--pb:#2e2a50;--hdr:linear-gradient(135deg,#4f429c,#2c679c);--btn:linear-gradient(135deg,#6e5cd6,#4c8ce0)}
+  body[data-mode="return"]{--p:#4dd4ab;--p2:#6ee7c4;--pb:#1b3b32;--hdr:linear-gradient(135deg,#0e5c45,#1c7a60);--btn:linear-gradient(135deg,#158766,#23a882)}
+  body[data-mode="recv"]{--p:#f7b648;--p2:#ffca6e;--pb:#3f2e14;--hdr:linear-gradient(135deg,#8a4b06,#b56d0b);--btn:linear-gradient(135deg,#bd6708,#df8412)}
+  body[data-mode="stock"]{--p:#56c4ff;--p2:#8cd8ff;--pb:#173447;--hdr:linear-gradient(135deg,#094c78,#1673a8);--btn:linear-gradient(135deg,#0d6ea8,#1d92d4)}
+  body[data-mode="log"]{--p:#b39eff;--p2:#cf9eff;--pb:#2e254d;--hdr:linear-gradient(135deg,#43339e,#6d43b5);--btn:linear-gradient(135deg,#5e49d4,#8458e6)}
+  body[data-mode="admin"]{--p:#ff8ca3;--p2:#ffb0c0;--pb:#422029;--hdr:linear-gradient(135deg,#7d1f35,#a3324c);--btn:linear-gradient(135deg,#b52d4b,#d44665)}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Sarabun","Noto Sans Thai",system-ui,sans-serif;max-width:640px;margin-inline:auto;padding-bottom:112px;transition:background .2s ease}
+header{background:var(--hdr);color:#fff;padding:18px 16px 26px;border-radius:0 0 26px 26px;box-shadow:var(--sh);transition:background .25s ease}
+.htop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:20px;margin:0}header p{margin:2px 0 0;font-size:13px;opacity:.92}
+.pill{background:rgba(255,255,255,.2);backdrop-filter:blur(6px);padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+main{padding:0 12px;margin-top:-14px}
+.card{background:var(--card);border:1px solid var(--bd);border-top:4px solid var(--p);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
+nav{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:auto;background:var(--card);border-top:1px solid var(--bd);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5;border-radius:18px 18px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:11px;padding:6px 0;border-radius:12px;cursor:pointer;transition:.15s}
+nav button span{display:block;font-size:20px;line-height:1.1}
+nav button.on{color:var(--p);background:var(--pb);font-weight:700}
+button{font:inherit;cursor:pointer}
+button.pri{width:100%;padding:13px;border:0;border-radius:14px;background:var(--btn);color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+button.sec{padding:9px 12px;border:1px solid var(--bd);background:var(--pb);color:var(--tx);border-radius:11px;font-size:14px;font-weight:600}
+button.dg{padding:9px 12px;border:1px solid var(--bad);background:var(--badb);color:var(--bad);border-radius:11px;font-size:14px;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--bd);border-radius:11px;background:var(--bg);color:var(--tx);font:inherit;margin-top:4px}
+input:focus,select:focus{outline:2px solid var(--p);outline-offset:1px}
+label{font-size:13px;color:var(--mut);display:block;margin-top:10px}
+.row{display:flex;gap:8px;align-items:end}.row>*{flex:1}.row>button{flex:0 0 auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cam{position:relative;border-radius:16px;overflow:hidden;background:#000;margin:10px 0}
+#cam video{width:100%;display:block;max-height:55vh;object-fit:cover}
+#cam:after{content:"";position:absolute;inset:18%;border:3px solid #ffffffd8;border-radius:18px;pointer-events:none}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.warn{background:var(--warnb);color:var(--warn)}.pu{background:var(--pb);color:var(--p)}
+.mut{color:var(--mut);font-size:13px}.big{font-size:30px;font-weight:800;line-height:1.1;color:var(--p)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{font-size:13px;padding:6px 11px}.chips button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.qchips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.qchips button{flex:1;min-width:52px;padding:7px 8px;border-radius:10px;border:1px solid var(--bd);background:var(--pb);color:var(--p);font-weight:700;font-size:14px}
+.lotbox{border:1px solid var(--bd);border-radius:16px;padding:12px 14px;margin-top:10px;background:var(--bg)}
+.lotbox.first{border:2px solid var(--p);background:linear-gradient(135deg,var(--pb),var(--card));box-shadow:var(--sh)}
+.lotbox.first .lq b{font-size:34px}.lh{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.rank{font-size:12px;font-weight:700;color:var(--p)}.ln{font-weight:700}.lq b{font-size:22px}
+.bar{height:7px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--btn);border-radius:9px}
+.pop{animation:pop .55s cubic-bezier(.2,1.4,.4,1)}@keyframes pop{0%{transform:translateY(-22px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
+.note{background:var(--okb);color:var(--ok);border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:10px;font-weight:600}
+.step{display:flex;gap:8px;align-items:center;margin-top:4px}.step button{width:48px;height:48px;border-radius:14px;border:1px solid var(--bd);background:var(--pb);color:var(--p);font-size:24px;font-weight:700}.step input{text-align:center;font-size:22px;font-weight:700;margin:0}
+.prev{margin-top:8px;font-size:14px;padding:9px 11px;border-radius:12px;background:var(--pb)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats div{background:var(--card);border:1px solid var(--bd);border-top:3px solid var(--p);border-radius:16px;padding:10px;text-align:center;box-shadow:var(--sh)}.stats b{font-size:24px;display:block;color:var(--p)}
+.it{display:flex;justify-content:space-between;gap:8px}.sm{border-top:1px dashed var(--bd);padding:8px 0;font-size:14px}
+.ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ac button{flex:1;min-width:110px}
+.box-ed{margin-top:8px;padding:11px;border-radius:14px;background:var(--pb);border:1px solid var(--bd)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:616px;margin:auto;padding:13px 14px;border-radius:14px;font-weight:600;display:none;z-index:9;box-shadow:var(--sh)}
+#busy{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:20;color:#fff;font-weight:700}
+</style></head><body data-mode="issue">
+<header>
+  <div class="htop"><h1 id="htitle">📦 OR Smart Stock</h1><span class="pill" id="hpill">📤 โหมดเบิกของ</span></div>
+  <p id="hsub">ระบบเบิก–คืน–รับเข้า ด้วย QR · ข้อมูลจริงจาก Google Sheet</p>
+</header>
+<main id="v"></main><nav id="nav"></nav><div id="toast" role="status"></div><div id="busy">กำลังทำงาน...</div><canvas id="cv" hidden></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+const API_URL='';
+const inGAS=!!(window.google&&google.script&&google.script.run);
+function call(action,payload){
+ if(inGAS)return new Promise(res=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>res({ok:false,error:String(e&&e.message||e)})).api(action,payload||{}));
+ if(!API_URL)return Promise.resolve({ok:false,error:'ยังไม่ได้ตั้งค่า API_URL ในไฟล์ index.html'});
+ return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,payload:payload||{}})}).then(r=>r.json()).catch(e=>({ok:false,error:'เชื่อมต่อไม่ได้: '+e.message}));
+}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>s?new Date(s+'T00:00:00').toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'numeric'}):'-';
+const days=e=>Math.round((new Date(e+'T00:00:00')-new Date(S.today+'T00:00:00'))/864e5);
+const badge=e=>{const d=days(e);return d<0?'<span class="b bad">หมดอายุ</span>':d<=30?`<span class="b bad">เหลือ ${d} วัน</span>`:d<=90?`<span class="b warn">เหลือ ${d} วัน</span>`:`<span class="b ok">เหลือ ${d} วัน</span>`};
+const fefo=it=>it.lots.filter(l=>l.exp>=S.today&&l.qty>0);
+const quar=it=>it.lots.filter(l=>l.exp<S.today&&l.qty>0);
+const avail=it=>fefo(it).reduce((s,l)=>s+l.qty,0);
+const byId=id=>S&&S.items.find(i=>i.id===id);
+function split(it,q){let n=q;const p=[];for(const l of fefo(it)){if(!n)break;const t=Math.min(l.qty,n);p.push({lot:l.lot,exp:l.exp,q:t});n-=t}return n?null:p}
+const ptxt=ps=>ps.map(p=>`Lot ${esc(p.lot)} ×${p.q}`).join(' → ');
+
+const MODE_META={
+  issue:{pill:'📤 โหมดเบิกของ',sub:'ทุกคนเบิกได้ และแก้/ลบรายการเบิกได้จากหน้าเว็บ'},
+  return:{pill:'📥 โหมดคืนของ',sub:'ทุกคนคืนได้ และแก้/ลบรายการคืนได้จากหน้าเว็บ'},
+  recv:{pill:'🚚 โหมดรับเข้า (Admin)',sub:'รับเข้า Lot ใหม่เข้าสต็อก · เฉพาะ Admin'},
+  stock:{pill:'📦 ภาพรวมสต็อก',sub:'เช็กยอดคงเหลือ · Admin แก้ไขหรือลบรายการ Stock ได้จากหน้าเว็บ'},
+  log:{pill:'🧾 ประวัติรายการ',sub:'เบิก–คืน: ทุกคนแก้/ลบได้ · รับเข้า: เฉพาะ Admin'},
+  admin:{pill:'🛡️ โหมดแอดมิน',sub:'เพิ่ม/แก้/ลบรายการ Stock · แก้ Lot เบิกผิด · ลบรายการรับเข้า'}
+};
+
+let S=null,tab='issue',cur=null,uid='',adm=null,note='',pop=false,ed=null,stkEd=null,q='',cat='',stream=null,busy_=false,lastCode='',lastT=0,loadSeq=0;
+const det=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+function toast(m,k){const t=$('#toast');t.textContent=m;t.className=k==='bad'?'bad':'ok';t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',4200)}
+const busy=b=>$('#busy').style.display=b?'flex':'none';
+async function load(){
+  const seq=++loadSeq;
+  busy(true);const r=await call('state');busy(false);
+  if(seq!==loadSeq)return false;
+  if(!r.ok){toast(r.error,'bad');return false}
+  S=r.state;return true;
+}
+async function act(action,payload){
+  busy(true);const r=await call(action,payload);busy(false);
+  if(!r.ok){toast(r.error,'bad');return false}
+  S=r.state;note=r.msg||'';return true;
+}
+function applyModeTheme(){
+  document.body.setAttribute('data-mode',tab);
+  const m=MODE_META[tab]||MODE_META.issue;
+  $('#hpill').textContent=m.pill;
+  $('#hsub').textContent=m.sub;
+}
+async function setTab(t){
+  stopCam();tab=t;cur=null;note='';pop=false;ed=null;stkEd=null;applyModeTheme();render();
+  if(t==='stock'||t==='log'||t==='admin'){await load();render()}
+  scrollTo(0,0);
+}
+function render(){
+  applyModeTheme();
+  $('#nav').innerHTML=[
+    ['issue','📤','เบิก'],
+    ['return','📥','คืน'],
+    ['recv','🚚','รับเข้า'],
+    ['stock','📦','สต็อก'],
+    ['log','🧾','ประวัติ'],
+    ['admin','🛡️','แอดมิน']
+  ].map(([k,i,n])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')"><span>${i}</span>${n}</button>`).join('');
+  $('#v').innerHTML=!S?'<div class="card mut">กำลังโหลดข้อมูล...</div>'
+    :tab==='stock'?stockHtml()
+    :tab==='log'?logHtml()
+    :(tab==='admin'||tab==='recv')&&!adm?gateHtml()
+    :tab==='admin'?adminHtml()
+    :scanHtml()+(cur?(tab==='recv'?recvPanel():panelHtml()):'');
+  if(cur&&(tab==='issue'||tab==='return'))prev();
+  pop=false;
+}
+function gateHtml(){
+  return`<div class="card"><b>🛡️ สำหรับ Admin เท่านั้น</b>
+  <div class="mut">การรับเข้า การลบรายการรับเข้า และการแก้ไข/ลบรายการ Stock ทำได้เฉพาะ Admin</div>
+  <label>รหัส Admin 6 หลัก</label><input id="ac" inputmode="numeric" maxlength="6" type="password" onkeydown="if(event.key==='Enter')login()">
+  <button class="pri" style="margin-top:12px" onclick="login()">เข้าสู่ระบบ Admin</button></div>`;
+}
+async function login(){
+  busy(true);const r=await call('login',{code:$('#ac').value.trim()});busy(false);
+  if(!r.ok)return toast(r.error,'bad');
+  if(r.role!=='Admin')return toast('รหัสนี้ไม่ใช่สิทธิ์ Admin','bad');
+  adm={code:$('#ac').value.trim(),name:r.name};toast('เข้าสู่ระบบ Admin: '+r.name);render();
+}
+function scanHtml(){
+  const cats=[...new Set(S.items.map(i=>String(i.cat||'').trim()).filter(Boolean))];
+  const list=S.items.filter(i=>tab!=='recv'||i.status==='Active');
+  const titleMap={issue:'📤 เบิกของ',return:'📥 คืนของ',recv:'🚚 รับเข้า (Admin: '+(adm?esc(adm.name):'')+')'};
+  return`<div class="card"><b>${titleMap[tab]}</b>
+  <div class="mut">สแกน QR ที่ติดสินค้า ค้นหารหัส/ชื่อ หรือเลือกจากรายการ</div>
+  <div id="cam" hidden><video id="vid" playsinline muted></video></div>
+  <button class="pri" style="margin-top:10px" onclick="${stream?'stopCam();render()':'startCam()'}">${stream?'ปิดกล้อง':'📷 เปิดกล้องสแกน'}</button>
+  <label>ทางเลือกไว: ถ่ายรูป QR</label><input type="file" accept="image/*" capture="environment" onchange="fromImg(this)">
+  <label>พิมพ์รหัส / ชื่อเวชภัณฑ์</label><div class="row"><input id="man" list="nm" placeholder="ORI-0001 หรือชื่อเวชภัณฑ์" onkeydown="if(event.key==='Enter')onCode(this.value,true)"><datalist id="nm">${list.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist><button class="sec" onclick="onCode($('#man').value,true)">ค้นหา</button></div>
+  <label>หรือเลือกจากรายการ</label><select onchange="if(this.value)pick(this.value)"><option value="">— เลือกเวชภัณฑ์ —</option>${cats.map(c=>`<optgroup label="${esc(c)}">${list.filter(i=>String(i.cat||'').trim()===c).map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${avail(i)} ${esc(i.unit)})</option>`).join('')}</optgroup>`).join('')}</select></div>`;
+}
+function onCode(raw,manual){
+  const t=String(raw||'').toUpperCase().trim(),now=Date.now();
+  let it=S.items.find(i=>t.includes(i.id.toUpperCase()));
+  if(!it&&manual&&t){
+    const h=S.items.filter(i=>String(i.name||'').toUpperCase().includes(t)||(i.size&&String(i.size).toUpperCase().includes(t)));
+    if(h.length===1)it=h[0];
+    else if(h.length>1){toast('พบ '+h.length+' รายการ พิมพ์ชื่อให้ชัดขึ้นหรือเลือกจากรายการ','bad');return false}
+  }
+  if(!it){if(manual||now-lastT>2500){toast('ไม่พบรหัสหรือชื่อเวชภัณฑ์นี้ในระบบ','bad');lastT=now}return false}
+  if(!manual&&it.id===lastCode&&now-lastT<2500)return false;
+  lastCode=it.id;lastT=now;pick(it.id);return true;
+}
+async function pick(id){
+  stopCam();if(!await load())return;
+  const it=byId(id);if(!it)return toast('ไม่พบรายการนี้ในระบบ','bad');
+  if(tab==='recv'&&it.status!=='Active')return toast('สินค้านี้ปิดรับเข้าแล้ว ('+it.status+')','bad');
+  cur=id;note='';pop=true;render();
+  setTimeout(()=>{const e=$('#qty')||$('#rq');e&&e.scrollIntoView({behavior:'smooth',block:'center'})},60);
+}
+function box(l,i,mx){
+  return`<div class="lotbox ${i===0?'first':''} ${i===0&&pop?'pop':''}"><div class="lh"><span class="rank">${i===0?'① ใช้ก่อน (หมดอายุเร็วสุด)':'#'+(i+1)+' ถัดไป'}</span>${badge(l.exp)}</div><div class="ln">Lot ${esc(l.lot)}</div><div class="mut">EXP ${fmt(l.exp)}</div><div class="lq"><b>${l.qty}</b></div><div class="bar"><i style="width:${Math.min(100,Math.round(l.qty/mx*100))}%"></i></div></div>`;
+}
+function panelHtml(){
+  const it=byId(cur),f=fefo(it),a=avail(it),mx=Math.max(1,...f.map(l=>l.qty)),ex=quar(it),rl=it.lots.filter(l=>l.exp>=S.today);
+  return`<div class="card">${note?`<div class="note">${esc(note)}</div>`:''}<div class="mut">${esc(cur)} · ${esc(it.type)} · ${esc(it.size)}</div><b>${esc(it.name)}</b>
+  <div class="big" style="margin-top:4px">${a} <span class="mut">${esc(it.unit)} ใช้ได้</span></div>${a<=it.min?`<span class="b warn">ต่ำกว่า Min (${it.min})</span>`:''}${it.status==='Discontinued'?' <span class="b pu">เลิกสั่งซื้อ</span>':''}
+  ${f.map((l,i)=>box(l,i,mx)).join('')||'<div class="mut" style="margin-top:8px">ไม่มี Lot ที่ใช้ได้</div>'}
+  ${ex.length?`<div class="mut" style="margin-top:10px">🚫 Quarantine: ${ex.map(l=>`Lot ${esc(l.lot)} ×${l.qty}`).join(', ')}</div>`:''}
+  <label>รหัสบุคลากร 6 หลัก</label><input id="uid" inputmode="numeric" maxlength="6" type="password" value="${esc(uid)}" oninput="uid=this.value">
+  <label>จำนวน (${esc(it.unit)})</label>
+  <div class="step"><button onclick="stepQ(-1)">−</button><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1" oninput="prev()"><button onclick="stepQ(1)">+</button></div>
+  <div class="qchips"><button onclick="setQ(1)">1</button><button onclick="setQ(2)">2</button><button onclick="setQ(5)">5</button><button onclick="setQ(10)">10</button><button onclick="addQ(5)">+5</button></div>
+  ${tab==='issue'
+    ?`<div class="prev" id="prev"></div><button class="pri" style="margin-top:12px" onclick="doIssue()" ${f.length?'':'disabled'}>ยืนยันเบิก</button>`
+    :`<label>คืนเข้า Lot</label><select id="rlot" onchange="prev()">${rl.map(l=>`<option value="${esc(l.lot)}|${l.exp}">Lot ${esc(l.lot)} (EXP ${fmt(l.exp)}) คงเหลือ ${l.qty}</option>`).join('')}</select><div class="prev" id="prev"></div><button class="pri" style="margin-top:12px" onclick="doReturn()" ${rl.length?'':'disabled'}>ยืนยันคืน</button>`}
+  <button class="sec" style="width:100%;margin-top:8px" onclick="cur=null;note='';render()">ปิดรายการ</button></div>`;
+}
+function recvPanel(){
+  const it=byId(cur);
+  return`<div class="card">${note?`<div class="note">${esc(note)}</div>`:''}<div class="mut">${esc(cur)} · Admin: ${esc(adm?adm.name:'')}</div><b>${esc(it.name)}</b>
+  <div class="row" style="margin-top:8px"><div><span class="mut">ชนิด</span><br><b>${esc(it.type)}</b></div><div><span class="mut">ขนาด</span><br><b>${esc(it.size)}</b></div><div><span class="mut">หน่วย</span><br><b>${esc(it.unit)}</b></div></div>
+  <div class="mut" style="margin-top:8px">คงเหลือใช้ได้ ${avail(it)} ${esc(it.unit)} · มี ${fefo(it).length} Lot</div>
+  <label>Lot</label><input id="rl" placeholder="เช่น L2026-01">
+  <label>วันหมดอายุของกล่องนี้</label><input id="re" type="date">
+  <label>จำนวนที่รับเข้า (${esc(it.unit)})</label><input id="rq" type="number" inputmode="numeric" min="1" value="1">
+  <div class="qchips"><button onclick="$('#rq').value=1">1</button><button onclick="$('#rq').value=10">10</button><button onclick="$('#rq').value=20">20</button><button onclick="$('#rq').value=50">50</button></div>
+  <button class="pri" style="margin-top:12px" onclick="doRecv()">ยืนยันรับเข้า</button>
+  <button class="sec" style="width:100%;margin-top:8px" onclick="cur=null;note='';render()">ปิดรายการ</button></div>`;
+}
+function stepQ(d){const e=$('#qty');if(!e)return;e.value=Math.max(1,(parseInt(e.value,10)||1)+d);prev()}
+function setQ(v){const e=$('#qty');if(!e)return;e.value=Math.max(1,v);prev()}
+function addQ(d){const e=$('#qty');if(!e)return;e.value=Math.max(1,(parseInt(e.value,10)||0)+d);prev()}
+function prev(){
+  const e=$('#prev');if(!e||!cur)return;
+  const it=byId(cur),n=parseInt($('#qty')&&$('#qty').value,10)||0,a=avail(it);
+  if(n<1){e.innerHTML='ใส่จำนวนที่ต้องการ';return}
+  if(tab==='issue'){
+    const p=split(it,n);
+    e.innerHTML=p?`ระบบจะตัด: <b>${ptxt(p)}</b> · คงเหลือหลังเบิก <b>${a-n}</b> ${esc(it.unit)}`:`<span style="color:var(--bad)">เบิกเกิน stock: ใช้ได้ ${a} ${esc(it.unit)}</span>`;
+  }else{
+    const sel=$('#rlot')&&$('#rlot').value||'';
+    const lot=sel.split('|')[0]||'-';
+    e.innerHTML=`จะคืนเข้า <b>Lot ${esc(lot)}</b> จำนวน <b>${n}</b> ${esc(it.unit)} · ยอดใช้ได้รวมจะเป็น <b>${a+n}</b> ${esc(it.unit)}`;
+  }
+}
+function chk(){
+  const n=Number($('#qty')&&$('#qty').value);
+  if(!/^\d{6}$/.test(uid.trim())){toast('กรอกรหัสบุคลากร 6 หลัก','bad');return 0}
+  if(!Number.isInteger(n)||n<1){toast('จำนวนต้องเป็นจำนวนเต็มมากกว่า 0','bad');return 0}
+  return n;
+}
+async function doIssue(){const n=chk();if(!n)return;if(await act('issue',{id:cur,qty:n,code:uid.trim()})){pop=true;render();scrollTo({top:0,behavior:'smooth'})}}
+async function doReturn(){const n=chk();if(!n)return;const [lot,exp]=($('#rlot')&&$('#rlot').value||'').split('|');if(await act('return',{id:cur,qty:n,lot,exp,code:uid.trim()})){pop=true;render()}}
+async function doRecv(){
+  const n=parseInt($('#rq')&&$('#rq').value,10);
+  if(!adm){toast('ต้องเข้าสู่ระบบ Admin ก่อน','bad');return}
+  if(await act('receive',{id:cur,qty:n,lot:$('#rl').value.trim(),exp:$('#re').value,code:adm.code})){pop=true;render()}
+}
+
+/* ---------- หน้าสต็อก + Admin แก้ไข/ลบรายการ Stock บนเว็บ ---------- */
+function stockHtml(){
+  const its=S.items;
+  const cats=[...new Set(its.map(i=>String(i.cat||'').trim()).filter(Boolean))];
+  const hasUncat=its.some(i=>!String(i.cat||'').trim());
+  const low=its.filter(i=>avail(i)<=i.min).length,near=its.filter(i=>fefo(i).some(l=>days(l.exp)<=30)).length,qn=its.filter(i=>quar(i).length).length;
+  return`<div class="stats"><div><b>${low}</b><span class="mut">ต่ำกว่า Min</span></div><div><b>${near}</b><span class="mut">ใกล้หมดอายุ</span></div><div><b>${qn}</b><span class="mut">Quarantine</span></div></div>
+  <div class="card">
+    <div class="it" style="align-items:center"><b>ค้นหาและกรองรายการ Stock</b>${adm?`<span class="b pu">Admin: ${esc(adm.name)}</span>`:`<button class="sec" onclick="setTab('admin')">Admin แก้ไข Stock</button>`}</div>
+    <input placeholder="ค้นหาชื่อ / ขนาด / รหัส" value="${esc(q)}" oninput="q=this.value;$('#sl').innerHTML=stockList()">
+    <div class="chips"><button class="sec ${cat===''?'on':''}" onclick="cat='';render()">ทั้งหมด</button>${cats.map(c=>`<button class="sec ${cat===c?'on':''}" onclick="cat='${esc(c)}';render()">${esc(c)}</button>`).join('')}${hasUncat?`<button class="sec ${cat==='__UNCAT__'?'on':''}" onclick="cat='__UNCAT__';render()">ไม่ระบุหมวด</button>`:''}</div>
+  </div>
+  ${note?`<div class="note">${esc(note)}</div>`:''}
+  <div id="sl">${stockList()}</div>`;
+}
+function stockList(){
+  const k=q.trim().toUpperCase();
+  return S.items.filter(i=>{
+    const cVal=String(i.cat||'').trim();
+    const okCat=!cat||(cat==='__UNCAT__'? !cVal : cVal===cat);
+    const okKey=!k||(String(i.name||'')+String(i.size||'')+String(i.id||'')).toUpperCase().includes(k);
+    return okCat&&okKey;
+  }).map(it=>{
+    const isEd=adm&&stkEd&&stkEd.id===it.id;
+    return`<div class="card"><div class="it"><div><span class="mut">${esc(it.id)} · ${esc(String(it.cat||'').trim()||'ไม่ระบุหมวด')}</span><br><b>${esc(it.name||'(ยังไม่ระบุชื่อ)')}</b><div class="mut">${esc(it.type)} · ${esc(it.size)} · Min ${it.min} / Max ${it.max}</div></div><div style="text-align:right"><span class="big">${avail(it)}</span><br><span class="mut">${esc(it.unit)}</span></div></div>
+    ${avail(it)<=it.min?`<span class="b warn">ต่ำกว่า Min (${it.min})</span> `:''}${it.status==='Discontinued'?'<span class="b pu">เลิกสั่งซื้อ</span> ':''}
+    ${fefo(it).map((l,i)=>`<div class="sm"><span class="rank">${i===0?'ใช้ก่อน':'#'+(i+1)}</span> Lot ${esc(l.lot)} · ${l.qty} · EXP ${fmt(l.exp)} ${badge(l.exp)}</div>`).join('')}
+    ${quar(it).map(l=>`<div class="sm">🚫 Lot ${esc(l.lot)} · ${l.qty} <span class="b bad">Quarantine</span></div>`).join('')}
+    ${adm?(isEd?stockEditForm(it):`<div class="ac"><button class="sec" onclick="stkEd={id:'${esc(it.id)}',m:'edit'};render()">✏️ แก้ไข Stock</button><button class="dg" onclick="stkEd={id:'${esc(it.id)}',m:'del'};render()">🗑️ ลบรายการ Stock</button></div>`):''}
+    </div>`;
+  }).join('')||'<div class="card mut">ไม่พบรายการ</div>';
+}
+function stockEditForm(it){
+  if(stkEd.m==='del'){
+    return`<div class="box-ed"><div class="mut">ยืนยันลบรายการ Stock <b>${esc(it.id)} (${esc(it.name)})</b>? ระบบจะเปลี่ยนสถานะเป็น <b>Inactive</b> เพื่อซ่อนจากการใช้งาน</div>
+    <div class="ac"><button class="dg" onclick="doDelStock('${esc(it.id)}')">ยืนยันลบ Stock</button><button class="sec" onclick="stkEd=null;render()">ยกเลิก</button></div></div>`;
+  }
+  return`<div class="box-ed">
+    <b>แก้ไขข้อมูล Stock: ${esc(it.id)}</b>
+    <label>ชื่อเวชภัณฑ์</label><input id="sn" value="${esc(it.name)}">
+    <div class="g2">
+      <div><label>หมวด</label><input id="sc" value="${esc(it.cat)}"></div>
+      <div><label>ชนิด</label><input id="st" value="${esc(it.type)}"></div>
+    </div>
+    <div class="g2">
+      <div><label>ขนาด</label><input id="ss" value="${esc(it.size)}"></div>
+      <div><label>หน่วย</label><input id="su" value="${esc(it.unit)}"></div>
+    </div>
+    <div class="g2">
+      <div><label>Min</label><input id="smin" type="number" min="0" value="${it.min}"></div>
+      <div><label>Max</label><input id="smax" type="number" min="0" value="${it.max}"></div>
+    </div>
+    <label>สถานะ</label>
+    <select id="sstat">
+      <option value="Active" ${it.status==='Active'?'selected':''}>Active (ใช้งานปกติ)</option>
+      <option value="Discontinued" ${it.status==='Discontinued'?'selected':''}>Discontinued (เลิกสั่งซื้อ)</option>
+      <option value="Inactive" ${it.status==='Inactive'?'selected':''}>Inactive (ปิดใช้งาน/ลบออกจากหน้าหลัก)</option>
+    </select>
+    <div class="ac"><button class="pri" onclick="doSaveStock('${esc(it.id)}')">บันทึกการแก้ Stock</button><button class="sec" onclick="stkEd=null;render()">ยกเลิก</button></div>
+  </div>`;
+}
+async function doSaveStock(id){
+  if(!adm)return toast('เฉพาะ Admin เท่านั้น','bad');
+  const ok=await act('updateItem',{
+    code:adm.code,id,
+    name:$('#sn').value.trim(),cat:$('#sc').value.trim(),type:$('#st').value.trim(),
+    size:$('#ss').value.trim(),unit:$('#su').value.trim(),
+    min:Number($('#smin').value)||0,max:Number($('#smax').value)||0,
+    status:$('#sstat').value
+  });
+  if(ok){stkEd=null;toast(note);render()}
+}
+async function doDelStock(id){
+  if(!adm)return toast('เฉพาะ Admin เท่านั้น','bad');
+  const ok=await act('deleteItem',{code:adm.code,id});
+  if(ok){stkEd=null;toast(note);render()}
+}
+
+/* ---------- หน้าประวัติ: เบิก/คืน ทุกคนแก้หรือลบได้ · รับเข้า เฉพาะ Admin ---------- */
+const TL={ISSUE:['เบิก','warn'],RETURN:['คืน','ok'],RECEIVE:['รับเข้า','pu'],EDIT:['แก้ไข','pu'],VOID:['ลบรายการ','bad']};
+function logHtml(){
+  if(!S.history.length)return'<div class="card mut">ยังไม่มีรายการ</div>';
+  return`<div class="card">${note?`<div class="note">${esc(note)}</div>`:''}<div class="mut" style="margin-bottom:6px">เบิก–คืน: ทุกคนแก้จำนวนหรือลบได้ · รับเข้า: เฉพาะ Admin</div>${S.history.map(h=>{
+    const it=byId(h.id),tl=TL[h.type]||[h.type,'pu'],void_=h.status==='Void',real=!/^R\d+$/.test(h.key),aud=h.type==='EDIT'||h.type==='VOID';
+    const isStaffTxn=(h.type==='ISSUE'||h.type==='RETURN');
+    const isRecvTxn=(h.type==='RECEIVE');
+    const can=!void_&&!aud&&real&&(isStaffTxn||(isRecvTxn&&adm));
+    const dt=new Date(h.t);
+    const dstr_=isNaN(dt.getTime())?'-':dt.toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+    return`<div class="sm"><div style="${void_?'opacity:.55':''}"><div class="it"><div><span class="b ${tl[1]}">${tl[0]}</span>${void_?' <span class="b bad">ยกเลิกแล้ว</span>':''}<br><span class="mut">${dstr_}</span></div><div style="text-align:right"><b>${h.qty}</b><br><span class="mut">${esc(h.by)}</span></div></div>${esc(h.id)} ${it?esc(it.name):''}<br>${h.note?esc(h.note):ptxt(h.parts)}</div>
+    ${can?(ed&&ed.k===h.key?edForm(h):`<div class="ac">${isStaffTxn?`<button class="sec" onclick="ed={k:'${h.key}',m:'q'};render()">✏️ แก้จำนวน</button>`:''}<button class="dg" onclick="ed={k:'${h.key}',m:'d'};render()">🗑️ ลบรายการ</button></div>`)
+      :(!void_&&!aud&&real&&isRecvTxn?`<div class="mut" style="margin-top:6px">🔒 รายการรับเข้า แก้ไข/ลบได้เฉพาะ Admin (<a href="#" onclick="event.preventDefault();setTab('admin')" style="color:var(--p);font-weight:700">เข้าสู่ระบบ Admin</a>)</div>`:'')}</div>`;
+  }).join('')}</div>`;
+}
+function edForm(h){
+  const needAdmin=h.type==='RECEIVE';
+  return`<div class="box-ed">
+  ${ed.m==='q'?`<label style="margin-top:0">จำนวนใหม่</label><input id="eq" type="number" inputmode="numeric" min="1" value="${h.qty}">`:'<div class="mut">ยืนยันลบรายการนี้ ยอดสต็อกจะถูกปรับกลับอัตโนมัติ</div>'}
+  ${needAdmin?`<div class="mut" style="margin-top:6px">ยืนยันด้วยสิทธิ์ Admin: <b>${esc(adm.name)}</b></div>`:`<label>รหัสบุคลากร 6 หลัก</label><input id="eu" inputmode="numeric" maxlength="6" type="password" value="${esc(uid)}" oninput="uid=this.value">`}
+  <div class="ac"><button class="pri" onclick="doEd('${h.key}')">ยืนยัน${ed.m==='q'?'แก้ไข':'ลบ'}</button><button class="sec" onclick="ed=null;render()">ยกเลิก</button></div></div>`;
+}
+async function doEd(key){
+  const h=S.history.find(x=>x.key===key);if(!h)return;
+  const code=h.type==='RECEIVE'?(adm&&adm.code):($('#eu')&&$('#eu').value.trim());
+  if(ed.m==='q'){if(await act('editTxn',{txn:key,qty:parseInt($('#eq').value,10),code})){ed=null;toast(note);render()}}
+  else if(await act('voidTxn',{txn:key,code})){ed=null;toast(note);render()}
+}
+
+/* ---------- หน้าแอดมิน: เพิ่มรายการ Stock · แก้ Lot เบิกผิด ---------- */
+function adminHtml(){
+  const c=S.history.filter(h=>h.type==='ISSUE'&&h.status!=='Void'&&!/^R\d+$/.test(h.key)).slice(0,10);
+  return`<div class="card"><div class="it"><b>🛡️ Admin: ${esc(adm.name)}</b><button class="sec" onclick="adm=null;render()">ออกจากระบบ</button></div>
+  <div class="mut" style="margin-top:6px">สิทธิ์ Admin: เพิ่ม/แก้/ลบรายการ Stock · รับเข้าและลบรายการรับเข้า · แก้ Lot ที่เบิกผิด</div></div>
+  ${note?`<div class="note">${esc(note)}</div>`:''}
+  <div class="card">
+    <b>➕ เพิ่มรายการ Stock ใหม่ (เฉพาะ Admin)</b>
+    <div class="g2">
+      <div><label>รหัสสินค้า (QR)</label><input id="nid" placeholder="เช่น ORI-0011"></div>
+      <div><label>ชื่อเวชภัณฑ์</label><input id="nname" placeholder="เช่น Syringe 3 ml Lock"></div>
+    </div>
+    <div class="g2">
+      <div><label>หมวด</label><input id="ncat" placeholder="เช่น Syringe"></div>
+      <div><label>ชนิด</label><input id="ntype" placeholder="เช่น Syringe Luer lock"></div>
+    </div>
+    <div class="g2">
+      <div><label>ขนาด</label><input id="nsize" placeholder="เช่น 3 ml"></div>
+      <div><label>หน่วย</label><input id="nunit" placeholder="เช่น ชิ้น"></div>
+    </div>
+    <div class="g2">
+      <div><label>Min</label><input id="nmin" type="number" min="0" value="30"></div>
+      <div><label>Max</label><input id="nmax" type="number" min="0" value="200"></div>
+    </div>
+    <button class="pri" style="margin-top:12px" onclick="doAddStock()">เพิ่มรายการ Stock</button>
+  </div>
+  <div class="card"><b>🔁 แก้ Lot ที่เบิกผิด (เฉพาะ Admin)</b><div class="mut">ย้ายยอดที่เบิกไปตัดจาก Lot ที่ถูกต้องแทน ระบบเก็บประวัติเดิมไว้</div><label>เหตุผล (จำเป็น)</label><input id="rsn" placeholder="เช่น หยิบผิด Lot">
+  ${c.length?c.map((h,i)=>{
+    const it=byId(h.id);if(!it)return'';
+    const dt=new Date(h.t);
+    const dstr_=isNaN(dt.getTime())?'-':dt.toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+    return`<div class="sm"><b>${esc(h.id)}</b> ${esc(it.name)}<br><span class="mut">${dstr_} · ${ptxt(h.parts)} · ${esc(h.by)}</span>
+    <div class="row" style="margin-top:6px"><select id="fx${i}">${fefo(it).map(l=>`<option value="${esc(l.lot)}|${l.exp}">Lot ${esc(l.lot)} (EXP ${fmt(l.exp)}) มี ${l.qty}</option>`).join('')}</select><button class="sec" onclick="doMove(${i},'${h.key}')">ย้าย</button></div></div>`;
+  }).join(''):'<div class="mut" style="margin-top:8px">ยังไม่มีรายการเบิกให้แก้</div>'}</div>`;
+}
+async function doAddStock(){
+  if(!adm)return toast('เฉพาะ Admin เท่านั้น','bad');
+  const ok=await act('addItem',{
+    code:adm.code,
+    id:$('#nid').value.trim(),name:$('#nname').value.trim(),
+    cat:$('#ncat').value.trim(),type:$('#ntype').value.trim(),
+    size:$('#nsize').value.trim(),unit:$('#nunit').value.trim(),
+    min:Number($('#nmin').value)||0,max:Number($('#nmax').value)||0
+  });
+  if(ok){toast(note);render()}
+}
+async function doMove(i,key){
+  if(!adm){toast('ต้องเข้าสู่ระบบ Admin ก่อน','bad');return}
+  const [lot,exp]=$('#fx'+i).value.split('|');
+  if(await act('moveLot',{txn:key,lot,exp,reason:$('#rsn').value,code:adm.code})){toast(note);render()}
+}
+
+/* ---------- กล้องสแกน ---------- */
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('เบราว์เซอร์นี้ไม่รองรับกล้อง ใช้ถ่ายรูปหรือพิมพ์แทน','bad');
+  try{
+    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    stream=media;render();
+    const v=$('#vid');if(!v){stopCam();return}
+    $('#cam').hidden=false;v.srcObject=stream;await v.play();tick();
+  }catch(e){
+    stream=null;render();
+    toast('เปิดกล้องไม่ได้ (ไม่ได้อนุญาต หรือหน้านี้ถูกจำกัดสิทธิ์) ลองถ่ายรูป QR หรือพิมพ์แทน','bad');
+  }
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}busy_=false}
+async function tick(){
+  if(!stream)return;
+  const v=$('#vid');
+  if(v&&v.readyState>=2&&v.videoWidth>0&&v.videoHeight>0&&!busy_){
+    busy_=true;
+    try{
+      const c=$('#cv'),x=c.getContext('2d',{willReadFrequently:true});
+      c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
+      let code=null;
+      if(det){const r=await det.detect(c);if(r[0])code=r[0].rawValue}
+      else if(window.jsQR){const d=x.getImageData(0,0,c.width,c.height),r=jsQR(d.data,d.width,d.height);if(r)code=r.data}
+      if(code&&onCode(code))return;
+    }catch(e){}
+    busy_=false;
+  }
+  setTimeout(()=>requestAnimationFrame(tick),120);
+}
+function fromImg(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const im=new Image();
+  im.onload=async()=>{
+    try{
+      if(!im.width||!im.height)return toast('ไฟล์รูปภาพไม่สมบูรณ์','bad');
+      const c=$('#cv'),x=c.getContext('2d',{willReadFrequently:true}),s=Math.min(1,1400/Math.max(im.width,im.height));
+      c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
+      x.drawImage(im,0,0,c.width,c.height);
+      let code=null;
+      if(det){const r=await det.detect(c);if(r[0])code=r[0].rawValue}
+      if(!code&&window.jsQR){const d=x.getImageData(0,0,c.width,c.height),r=jsQR(d.data,d.width,d.height);if(r)code=r.data}
+      if(code)onCode(code,true);else toast('อ่าน QR จากรูปไม่ได้ ลองถ่ายใกล้ขึ้น','bad');
+    }catch(e){
+      toast('อ่าน QR จากรูปไม่ได้ ลองใหม่อีกครั้ง','bad');
+    }finally{
+      URL.revokeObjectURL(im.src);
+    }
+  };
+  im.onerror=()=>{URL.revokeObjectURL(im.src);toast('เปิดไฟล์รูปภาพไม่ได้','bad')};
+  im.src=URL.createObjectURL(f);inp.value='';
+}
+render();load().then(ok=>ok&&render());
+</script></body></html>
