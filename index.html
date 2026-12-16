@@ -81,7 +81,7 @@ label{font-size:13px;color:var(--mut);display:block;margin-top:10px}
 <main id="v"></main><nav id="nav"></nav><div id="toast" role="status"></div><div id="busy">กำลังทำงาน...</div><canvas id="cv" hidden></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <script>
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbwKCjqbTcc8LZjmFdmGNSaECerBrAFEAreIvv9sWKCsuem9NeOjL0WMNi40O96mvG2i/exec';
 const inGAS=!!(window.google&&google.script&&google.script.run);
 function call(action,payload){
  if(inGAS)return new Promise(res=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>res({ok:false,error:String(e&&e.message||e)})).api(action,payload||{}));
