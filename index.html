@@ -30,7 +30,7 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 92px;
+      padding-bottom: 94px;
     }
 
     body.theme-issue {
@@ -153,6 +153,43 @@
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-btn:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .qty-big-input {
+      width: 78px !important;
+      height: 46px;
+      text-align: center;
+      font-size: 18px !important;
+      font-weight: 700;
+      padding: 6px 8px !important;
     }
 
     .btn {
@@ -521,22 +558,41 @@
         </button>
         <div id="qr-reader-issue" class="qr-box hidden"></div>
 
-        <div style="margin-top:10px;">
-          <label class="muted">เลือกรายการเวชภัณฑ์ / รหัส QR</label>
-          <select id="issueItemSelect" onchange="onIssueItemChange()" style="margin-top:4px;">
-            <option value="">-- เลือกรายการเบิก --</option>
-          </select>
-          <div class="muted" id="issueAutoLotText" style="margin-top:5px;"></div>
-        </div>
-
         <div class="row-flex" style="margin-top:10px;">
-          <div style="width:110px;">
+          <div style="flex:1;min-width:135px;">
+            <label class="muted">เลือกหมวด</label>
+            <select id="issueCategorySelect" onchange="onIssueCategoryChange()" style="margin-top:4px;">
+              <option value="all">ทุกหมวด</option>
+            </select>
+          </div>
+          <div style="flex:2;min-width:180px;">
+            <label class="muted">เลือกรายการเวชภัณฑ์</label>
+            <select id="issueItemSelect" onchange="onIssueItemChange()" style="margin-top:4px;">
+              <option value="">-- เลือกรายการเบิก --</option>
+            </select>
+          </div>
+        </div>
+        <div class="muted" id="issueAutoLotText" style="margin-top:5px;"></div>
+
+        <div class="row-flex" style="margin-top:10px;align-items:flex-end;">
+          <div>
             <label class="muted">จำนวน</label>
-            <input type="number" id="issueQtyInput" min="1" value="1" style="margin-top:4px;" />
+            <div class="qty-stepper">
+              <button type="button" class="step-btn" onclick="stepQty('issueQtyInput', -1)">−</button>
+              <input type="number" id="issueQtyInput" class="qty-big-input" min="1" value="1" />
+              <button type="button" class="step-btn" onclick="stepQty('issueQtyInput', 1)">+</button>
+            </div>
           </div>
           <div style="flex:1;min-width:150px;">
-            <label class="muted">เหตุผล / หมายเหตุ (ถ้ามี)</label>
-            <input type="text" id="issueNoteInput" placeholder="เช่น เคสผ่าตัด / ห้อง OR" style="margin-top:4px;" />
+            <label class="muted">ห้องผ่าตัด (Room 1 - 5)</label>
+            <select id="issueRoomSelect" style="margin-top:4px;height:46px;">
+              <option value="">-- เลือกห้อง --</option>
+              <option value="Room 1">Room 1</option>
+              <option value="Room 2">Room 2</option>
+              <option value="Room 3">Room 3</option>
+              <option value="Room 4">Room 4</option>
+              <option value="Room 5">Room 5</option>
+            </select>
           </div>
         </div>
 
@@ -585,26 +641,46 @@
         </button>
         <div id="qr-reader-return" class="qr-box hidden"></div>
 
-        <div style="margin-top:10px;">
-          <label class="muted">เลือกรายการเวชภัณฑ์ / รหัส QR</label>
-          <select id="returnItemSelect" onchange="onReturnItemChange()" style="margin-top:4px;">
-            <option value="">-- เลือกรายการคืน --</option>
-          </select>
-        </div>
-
         <div class="row-flex" style="margin-top:10px;">
-          <div style="flex:1;min-width:140px;">
-            <label class="muted">เลือก Lot ที่คืน</label>
-            <select id="returnLotSelect" style="margin-top:4px;"></select>
+          <div style="flex:1;min-width:135px;">
+            <label class="muted">เลือกหมวด</label>
+            <select id="returnCategorySelect" onchange="onReturnCategoryChange()" style="margin-top:4px;">
+              <option value="all">ทุกหมวด</option>
+            </select>
           </div>
-          <div style="width:105px;">
-            <label class="muted">จำนวน</label>
-            <input type="number" id="returnQtyInput" min="1" value="1" style="margin-top:4px;" />
+          <div style="flex:2;min-width:180px;">
+            <label class="muted">เลือกรายการเวชภัณฑ์</label>
+            <select id="returnItemSelect" onchange="onReturnItemChange()" style="margin-top:4px;">
+              <option value="">-- เลือกรายการคืน --</option>
+            </select>
           </div>
         </div>
 
-        <div style="margin-top:8px;">
-          <input type="text" id="returnNoteInput" placeholder="เหตุผล / หมายเหตุการคืน (ถ้ามี)" />
+        <div class="row-flex" style="margin-top:10px;align-items:flex-end;">
+          <div style="flex:1;min-width:145px;">
+            <label class="muted">เลือก Lot ที่คืน</label>
+            <select id="returnLotSelect" style="margin-top:4px;height:46px;"></select>
+          </div>
+          <div>
+            <label class="muted">จำนวน</label>
+            <div class="qty-stepper">
+              <button type="button" class="step-btn" onclick="stepQty('returnQtyInput', -1)">−</button>
+              <input type="number" id="returnQtyInput" class="qty-big-input" min="1" value="1" />
+              <button type="button" class="step-btn" onclick="stepQty('returnQtyInput', 1)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <label class="muted">ห้องผ่าตัด (Room 1 - 5)</label>
+          <select id="returnRoomSelect" style="margin-top:4px;height:46px;">
+            <option value="">-- เลือกห้อง --</option>
+            <option value="Room 1">Room 1</option>
+            <option value="Room 2">Room 2</option>
+            <option value="Room 3">Room 3</option>
+            <option value="Room 4">Room 4</option>
+            <option value="Room 5">Room 5</option>
+          </select>
         </div>
 
         <div class="alert-box alert-warn">
@@ -639,7 +715,7 @@
       </div>
     </section>
 
-    <!-- 3. สต็อก (อยู่ก่อนแอดมิน + มีปุ่มแก้ไข/ลบเฉพาะ Admin) -->
+    <!-- 3. สต็อก -->
     <section id="tab-stock" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -651,7 +727,7 @@
       <div id="stockCategoriesContainer"></div>
     </section>
 
-    <!-- 4. ประวัติ (10 รายการล่าสุด พับเปิดดูได้ + ระบุคนแก้/เวลา + ขีดเส้นเมื่อลบโดย Staff + ลบถาวรได้เฉพาะ Admin) -->
+    <!-- 4. ประวัติ -->
     <section id="tab-log" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -665,14 +741,14 @@
             <option value="RETURN">RETURN</option>
             <option value="RECEIVE">RECEIVE</option>
           </select>
-          <input type="text" id="logSearch" placeholder="ค้นหารหัส / ชื่อ / บุคลากร" oninput="resetLogLimitAndRender()" style="flex:2;min-width:150px;" />
+          <input type="text" id="logSearch" placeholder="ค้นหารหัส / ชื่อ / บุคลากร / ห้อง" oninput="resetLogLimitAndRender()" style="flex:2;min-width:150px;" />
         </div>
       </div>
       <div id="logAccordionList"></div>
       <div style="text-align:center;margin-top:8px;" id="logMoreWrap"></div>
     </section>
 
-    <!-- 5. แอดมิน (ล็อกไม่ให้กรอกถ้าไม่ใช่รหัส Admin) -->
+    <!-- 5. แอดมิน -->
     <section id="tab-admin" class="hidden">
       <div id="adminLockedPanel" class="card">
         <div class="admin-locked-box">
@@ -791,7 +867,7 @@
         <input type="number" id="editLogQty" min="1" style="margin-top:4px;" />
       </div>
       <div style="margin-bottom:8px;">
-        <label class="muted">เหตุผล / หมายเหตุ</label>
+        <label class="muted">ห้อง / หมายเหตุ</label>
         <input type="text" id="editLogNote" style="margin-top:4px;" />
       </div>
       <label class="check-confirm" style="margin-top:4px;margin-bottom:10px;">
@@ -901,6 +977,13 @@
       return String(s || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
+    }
+
+    function stepQty(inputId, delta) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const cur = Math.max(1, Number(el.value || 1) + delta);
+      el.value = cur;
     }
 
     function showNotice(msg, kind = 'warn') {
@@ -1067,20 +1150,87 @@
       return lots.length > 0 ? lots[0] : null;
     }
 
-    function populateItemSelects() {
-      const opts = STATE.items.map(it =>
+    function getUniqueCategories() {
+      const set = new Set();
+      STATE.items.forEach(it => set.add(it.category || 'ทั่วไป'));
+      return Array.from(set);
+    }
+
+    function buildFilteredItemOptions(selectedCategory, placeholderText) {
+      const filtered = (!selectedCategory || selectedCategory === 'all')
+        ? STATE.items
+        : STATE.items.filter(it => (it.category || 'ทั่วไป') === selectedCategory);
+      return `<option value="">${escapeHtml(placeholderText)}</option>` + filtered.map(it =>
         `<option value="${escapeHtml(it.code)}">${escapeHtml(it.code)} · ${escapeHtml(it.name)}${it.spec ? ' (' + escapeHtml(it.spec) + ')' : ''}</option>`
       ).join('');
+    }
 
-      ['issueItemSelect', 'returnItemSelect', 'recItemSelect'].forEach(id => {
+    function populateItemSelects() {
+      const cats = getUniqueCategories();
+      const catOpts = `<option value="all">ทุกหมวด</option>` + cats.map(c =>
+        `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`
+      ).join('');
+
+      ['issueCategorySelect', 'returnCategorySelect'].forEach(id => {
         const el = document.getElementById(id);
         const prev = el.value;
-        el.innerHTML = `<option value="">-- เลือกรายการ --</option>${opts}`;
-        if (prev) el.value = prev;
+        el.innerHTML = catOpts;
+        if (prev && (prev === 'all' || cats.includes(prev))) el.value = prev;
       });
+
+      const prevIssueItem = document.getElementById('issueItemSelect').value;
+      document.getElementById('issueItemSelect').innerHTML =
+        buildFilteredItemOptions(document.getElementById('issueCategorySelect').value, '-- เลือกรายการเบิก --');
+      if (prevIssueItem) document.getElementById('issueItemSelect').value = prevIssueItem;
+
+      const prevReturnItem = document.getElementById('returnItemSelect').value;
+      document.getElementById('returnItemSelect').innerHTML =
+        buildFilteredItemOptions(document.getElementById('returnCategorySelect').value, '-- เลือกรายการคืน --');
+      if (prevReturnItem) document.getElementById('returnItemSelect').value = prevReturnItem;
+
+      const recEl = document.getElementById('recItemSelect');
+      const prevRec = recEl.value;
+      recEl.innerHTML = buildFilteredItemOptions('all', '-- เลือกรายการ --');
+      if (prevRec) recEl.value = prevRec;
 
       onIssueItemChange();
       onReturnItemChange();
+    }
+
+    function onIssueCategoryChange() {
+      const cat = document.getElementById('issueCategorySelect').value;
+      document.getElementById('issueItemSelect').innerHTML =
+        buildFilteredItemOptions(cat, '-- เลือกรายการเบิก --');
+      onIssueItemChange();
+    }
+
+    function onReturnCategoryChange() {
+      const cat = document.getElementById('returnCategorySelect').value;
+      document.getElementById('returnItemSelect').innerHTML =
+        buildFilteredItemOptions(cat, '-- เลือกรายการคืน --');
+      onReturnItemChange();
+    }
+
+    function selectItemWithCategory(mode, code) {
+      const item = STATE.items.find(i => i.code.toLowerCase() === String(code).trim().toLowerCase());
+      if (!item) return null;
+
+      if (mode === 'return') {
+        const catSel = document.getElementById('returnCategorySelect');
+        catSel.value = item.category || 'ทั่วไป';
+        document.getElementById('returnItemSelect').innerHTML =
+          buildFilteredItemOptions(catSel.value, '-- เลือกรายการคืน --');
+        document.getElementById('returnItemSelect').value = item.code;
+        onReturnItemChange();
+      } else {
+        const catSel = document.getElementById('issueCategorySelect');
+        catSel.value = item.category || 'ทั่วไป';
+        document.getElementById('issueItemSelect').innerHTML =
+          buildFilteredItemOptions(catSel.value, '-- เลือกรายการเบิก --');
+        document.getElementById('issueItemSelect').value = item.code;
+        onIssueItemChange();
+      }
+      return item;
     }
 
     function onIssueItemChange() {
@@ -1132,15 +1282,8 @@
           { fps: 10, qrbox: { width: 230, height: 230 } },
           (decodedText) => {
             const code = String(decodedText || '').trim();
-            const found = STATE.items.find(i => i.code.toLowerCase() === code.toLowerCase());
+            const found = selectItemWithCategory(mode, code);
             if (found) {
-              if (mode === 'return') {
-                document.getElementById('returnItemSelect').value = found.code;
-                onReturnItemChange();
-              } else {
-                document.getElementById('issueItemSelect').value = found.code;
-                onIssueItemChange();
-              }
               showNotice(`สแกนพบรหัส ${found.code} (${found.name})`, 'ok');
             } else {
               showNotice(`สแกนได้รหัส "${code}" แต่ไม่พบในรายการสินค้า`, 'warn');
@@ -1159,7 +1302,7 @@
       const isReturn = mode === 'return';
       const code = document.getElementById(isReturn ? 'returnItemSelect' : 'issueItemSelect').value;
       const qty = Number(document.getElementById(isReturn ? 'returnQtyInput' : 'issueQtyInput').value || 0);
-      const note = document.getElementById(isReturn ? 'returnNoteInput' : 'issueNoteInput').value.trim();
+      const room = document.getElementById(isReturn ? 'returnRoomSelect' : 'issueRoomSelect').value.trim();
       const checked = document.getElementById(isReturn ? 'returnItemChecked' : 'issueItemChecked').checked;
 
       if (!code) {
@@ -1197,16 +1340,14 @@
         lot_no: lotNo,
         exp_date: expDate,
         qty,
-        note
+        note: room
       });
 
       if (isReturn) {
         document.getElementById('returnQtyInput').value = 1;
-        document.getElementById('returnNoteInput').value = '';
         document.getElementById('returnItemChecked').checked = false;
       } else {
         document.getElementById('issueQtyInput').value = 1;
-        document.getElementById('issueNoteInput').value = '';
         document.getElementById('issueItemChecked').checked = false;
       }
 
@@ -1538,7 +1679,7 @@
                   ${typeBadge(r.type, r.status)}
                   <span>${escapeHtml(r.code)} · ${escapeHtml(r.name)} (×${Number(r.qty || 0)})</span>
                 </div>
-                <div class="log-meta">${escapeHtml(r.time)} · ${escapeHtml(r.staff_name || r.staff_id || '-')}</div>
+                <div class="log-meta">${escapeHtml(r.time)} · ${escapeHtml(r.staff_name || r.staff_id || '-')}${r.note ? ' · ' + escapeHtml(r.note) : ''}</div>
                 ${auditText ? `<div class="audit-note-line">${escapeHtml(auditText)}</div>` : ''}
               </div>
               ${actionButtons}
@@ -1547,7 +1688,7 @@
               <div><strong>TxnID:</strong> ${escapeHtml(r.log_id)} · <strong>สถานะ:</strong> ${escapeHtml(r.status || 'Active')}</div>
               <div><strong>Lot:</strong> ${escapeHtml(r.lot_no || '-')} · <strong>EXP:</strong> ${escapeHtml(r.exp_date || '-')}</div>
               <div><strong>ผู้ทำรายการ:</strong> ${escapeHtml(r.staff_name || '-')} (${escapeHtml(r.staff_id || '-')})</div>
-              <div><strong>เหตุผล/หมายเหตุ:</strong> ${escapeHtml(r.note || '-')}</div>
+              <div><strong>ห้อง / หมายเหตุ:</strong> ${escapeHtml(r.note || '-')}</div>
             </div>
           </div>
         `;
