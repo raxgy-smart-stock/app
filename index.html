@@ -434,6 +434,16 @@
       border: 1px solid rgba(0, 0, 0, 0.06);
     }
 
+    .sap-auto-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -523,7 +533,6 @@
   </style>
 </head>
 <body class="theme-issue">
-
   <!-- ใส่ลิงก์ Web app (/exec) ของ Google Apps Script ตรงนี้ -->
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwKCjqbTcc8LZjmFdmGNSaECerBrAFEAreIvv9sWKCsuem9NeOjL0WMNi40O96mvG2i/exec';
@@ -721,7 +730,7 @@
           <span>สต็อกแยกตามหมวดหมู่</span>
           <button class="btn btn-soft" style="padding:6px 10px;font-size:12px;" onclick="refreshData(true)">🔄 อัปเดต</button>
         </div>
-        <input type="text" id="stockSearch" placeholder="ค้นหาชื่อสินค้า รหัส หรือเลข Lot..." oninput="renderStock()" />
+        <input type="text" id="stockSearch" placeholder="ค้นหาชื่อสินค้า รหัส ORI รหัส SAP หรือเลข Lot..." oninput="renderStock()" />
       </div>
       <div id="stockCategoriesContainer"></div>
     </section>
@@ -739,7 +748,7 @@
             <option value="ISSUE">เบิก (ISSUE)</option>
             <option value="RETURN">คืน (RETURN)</option>
           </select>
-          <input type="text" id="logSearch" placeholder="ค้นหารหัส / ชื่อ / บุคลากร / ห้อง" oninput="resetLogLimitAndRender()" style="flex:2;min-width:150px;" />
+          <input type="text" id="logSearch" placeholder="ค้นหารหัส / SAP / ชื่อ / บุคลากร / ห้อง" oninput="resetLogLimitAndRender()" style="flex:2;min-width:150px;" />
         </div>
       </div>
       <div id="logAccordionList"></div>
@@ -765,7 +774,10 @@
           <div class="card-title"><span>📥 รับเข้าสต็อก RECEIVE (เฉพาะ Admin)</span></div>
           <div style="margin-bottom:8px;">
             <label class="muted">เลือกรายการสินค้า</label>
-            <select id="recItemSelect" style="margin-top:4px;"></select>
+            <select id="recItemSelect" onchange="onReceiveItemChange()" style="margin-top:4px;"></select>
+          </div>
+          <div class="sap-auto-box" id="recSapInfoBox">
+            รหัส SAP: <strong>-</strong> (ดึงจากรายการสินค้าอัตโนมัติ)
           </div>
           <div class="row-flex" style="margin-bottom:8px;">
             <div style="flex:1;min-width:130px;">
@@ -793,9 +805,12 @@
           <div class="card-title"><span>➕ เพิ่มรายการสินค้าใหม่ (เฉพาะ Admin)</span></div>
           <div class="row-flex" style="margin-bottom:8px;">
             <input type="text" id="newItemCode" placeholder="รหัส เช่น ORI-0009" style="flex:1;min-width:130px;" />
-            <input type="text" id="newItemCat" placeholder="หมวด เช่น Syringe" style="flex:1;min-width:130px;" />
+            <input type="text" id="newItemSap" placeholder="รหัส SAP (ถ้ามี เช่น 00000009)" style="flex:1;min-width:130px;" />
           </div>
-          <input type="text" id="newItemName" placeholder="ชื่อเวชภัณฑ์" style="margin-bottom:8px;" />
+          <div class="row-flex" style="margin-bottom:8px;">
+            <input type="text" id="newItemName" placeholder="ชื่อเวชภัณฑ์" style="flex:2;min-width:160px;" />
+            <input type="text" id="newItemCat" placeholder="หมวด เช่น Syringe" style="flex:1;min-width:120px;" />
+          </div>
           <div class="row-flex" style="margin-bottom:8px;">
             <input type="text" id="newItemType" placeholder="ชนิด (ถ้ามี)" style="flex:1;" />
             <input type="text" id="newItemSize" placeholder="ขนาด (ถ้ามี)" style="flex:1;" />
@@ -893,6 +908,10 @@
         <label class="muted">ชื่อเวชภัณฑ์</label>
         <input type="text" id="editItemName" style="margin-top:4px;" />
       </div>
+      <div style="margin-bottom:8px;">
+        <label class="muted">รหัส SAP</label>
+        <input type="text" id="editItemSap" placeholder="เช่น 00000001" style="margin-top:4px;" />
+      </div>
       <div class="row-flex" style="margin-bottom:8px;">
         <div style="flex:1;">
           <label class="muted">หมวด</label>
@@ -978,6 +997,34 @@
       }[m]));
     }
 
+    function formatItemTitle(name, sapCode) {
+      const cleanName = String(name || '').trim();
+      const cleanSap = String(sapCode || '').trim();
+      if (!cleanName) return cleanSap ? `(${cleanSap})` : '';
+      return cleanSap ? `${cleanName} (${cleanSap})` : cleanName;
+    }
+
+    function getItemByCode(code) {
+      const target = String(code || '').trim();
+      return STATE.items.find(i => i.code === target) || null;
+    }
+
+    function getDisplayTitleForCode(code, fallbackName = '') {
+      const item = getItemByCode(code);
+      if (item) {
+        return item.display_name || formatItemTitle(item.name, item.sap_code);
+      }
+      if (fallbackName) {
+        const cleanFallback = String(fallbackName).trim();
+        const foundByName = STATE.items.find(i => i.name === cleanFallback || i.display_name === cleanFallback);
+        if (foundByName) {
+          return foundByName.display_name || formatItemTitle(foundByName.name, foundByName.sap_code);
+        }
+        return cleanFallback;
+      }
+      return String(code || '').trim();
+    }
+
     function stepQty(inputId, delta) {
       const el = document.getElementById(inputId);
       if (!el) return;
@@ -1052,6 +1099,7 @@
       const unlocked = isCurrentAdmin();
       document.getElementById('adminLockedPanel').classList.toggle('hidden', unlocked);
       document.getElementById('adminUnlockedPanel').classList.toggle('hidden', !unlocked);
+      if (unlocked) onReceiveItemChange();
     }
 
     function updateStaffBar() {
@@ -1173,9 +1221,11 @@
       const filtered = (!selectedCategory || selectedCategory === 'all')
         ? STATE.items
         : STATE.items.filter(it => (it.category || 'ทั่วไป') === selectedCategory);
-      return `<option value="">${escapeHtml(placeholderText)}</option>` + filtered.map(it =>
-        `<option value="${escapeHtml(it.code)}">${escapeHtml(it.code)} · ${escapeHtml(it.name)}${it.spec ? ' (' + escapeHtml(it.spec) + ')' : ''}</option>`
-      ).join('');
+      return `<option value="">${escapeHtml(placeholderText)}</option>` + filtered.map(it => {
+        const title = getDisplayTitleForCode(it.code, it.name);
+        const specPart = it.spec ? ` · ${it.spec}` : '';
+        return `<option value="${escapeHtml(it.code)}">${escapeHtml(it.code)} · ${escapeHtml(title)}${escapeHtml(specPart)}</option>`;
+      }).join('');
     }
 
     function populateItemSelects() {
@@ -1208,6 +1258,20 @@
 
       onIssueItemChange();
       onReturnItemChange();
+      onReceiveItemChange();
+    }
+
+    function onReceiveItemChange() {
+      const box = document.getElementById('recSapInfoBox');
+      if (!box) return;
+      const code = document.getElementById('recItemSelect').value;
+      if (!code) {
+        box.innerHTML = 'รหัส SAP: <strong>-</strong> (ดึงจากรายการสินค้าอัตโนมัติ)';
+        return;
+      }
+      const item = getItemByCode(code);
+      const sap = item && item.sap_code ? item.sap_code : 'ไม่ได้ระบุ';
+      box.innerHTML = `รหัส SAP ของรายการนี้: <strong>${escapeHtml(sap)}</strong> · แสดงผล: <strong>${escapeHtml(getDisplayTitleForCode(code, item ? item.name : code))}</strong>`;
     }
 
     function onIssueCategoryChange() {
@@ -1253,13 +1317,14 @@
         infoEl.textContent = '';
         return;
       }
-      const item = STATE.items.find(i => i.code === code);
+      const item = getItemByCode(code);
       const fifoLot = pickFifoLotForIssue(code);
       const avail = item ? Number(item.avail_qty || 0) : 0;
+      const sapLine = item && item.sap_code ? ` · SAP: ${item.sap_code}` : '';
       if (fifoLot) {
-        infoEl.textContent = `Lot ตาม FIFO อัตโนมัติ: ${fifoLot.lot_no} (EXP: ${fifoLot.exp_date || '-'}) · คงเหลือใช้ได้รวม: ${avail} ${item ? item.unit : ''}`;
+        infoEl.textContent = `Lot ตาม FIFO อัตโนมัติ: ${fifoLot.lot_no} (EXP: ${fifoLot.exp_date || '-'})${sapLine} · คงเหลือใช้ได้รวม: ${avail} ${item ? item.unit : ''}`;
       } else {
-        infoEl.textContent = `ไม่มี Lot ใช้ได้ · คงเหลือใช้ได้รวม: ${avail} ${item ? item.unit : ''}`;
+        infoEl.textContent = `ไม่มี Lot ใช้ได้${sapLine} · คงเหลือใช้ได้รวม: ${avail} ${item ? item.unit : ''}`;
       }
     }
 
@@ -1297,7 +1362,8 @@
             const code = String(decodedText || '').trim();
             const found = selectItemWithCategory(mode, code);
             if (found) {
-              showNotice(`สแกนพบรหัส ${found.code} (${found.name})`, 'ok');
+              const title = getDisplayTitleForCode(found.code, found.name);
+              showNotice(`สแกนพบรหัส ${found.code} · ${title}`, 'ok');
             } else {
               showNotice(`สแกนได้รหัส "${code}" แต่ไม่พบในรายการสินค้า`, 'warn');
             }
@@ -1331,7 +1397,7 @@
         return;
       }
 
-      const item = STATE.items.find(i => i.code === code) || { code, name: code, unit: '' };
+      const item = getItemByCode(code) || { code, name: code, sap_code: '', unit: '' };
       let lotNo = '';
       let expDate = '';
 
@@ -1350,6 +1416,8 @@
         staff_id: normalizeStaffCode(STATE.currentStaffId || ''),
         code: item.code,
         name: item.name,
+        sap_code: item.sap_code || '',
+        display_name: getDisplayTitleForCode(item.code, item.name),
         unit: item.unit || '',
         lot_no: lotNo,
         exp_date: expDate,
@@ -1373,7 +1441,8 @@
       const idx = list.findIndex(c => c.id === id);
       if (idx === -1) return;
       const cur = list[idx];
-      const nextStr = prompt(`แก้ไขจำนวนของ "${cur.name}" (${cur.code})`, cur.qty);
+      const displayTitle = getDisplayTitleForCode(cur.code, cur.name);
+      const nextStr = prompt(`แก้ไขจำนวนของ "${displayTitle}" (${cur.code})`, cur.qty);
       if (nextStr === null) return;
       const nextQty = Number(nextStr);
       if (!nextQty || nextQty <= 0) {
@@ -1416,21 +1485,24 @@
       }
 
       submitArea.classList.remove('hidden');
-      listEl.innerHTML = list.map(c => `
-        <div class="cart-item">
-          <div class="cart-top">
-            <div>
-              <div style="font-size:13px;font-weight:700;">${escapeHtml(c.code)} · ${escapeHtml(c.name)}</div>
-              <div class="muted">Lot: <strong>${escapeHtml(c.lot_no || '-')}</strong>${c.exp_date ? ' · EXP: ' + escapeHtml(c.exp_date) : ''}${c.note ? ' · ' + escapeHtml(c.note) : ''}${c.staff_id ? ' · รหัส ' + escapeHtml(c.staff_id) : ''}</div>
-            </div>
-            <div class="row-flex" style="gap:4px;">
-              <span class="badge ${isReturn ? 'b-return' : 'b-issue'}">× ${c.qty} ${escapeHtml(c.unit)}</span>
-              <button class="icon-btn" title="แก้ไขจำนวน" onclick="editCartItem('${mode}','${c.id}')">✏️</button>
-              <button class="icon-btn del" title="ลบออกจากตะกร้า" onclick="removeCartItem('${mode}','${c.id}')">🗑️</button>
+      listEl.innerHTML = list.map(c => {
+        const displayTitle = getDisplayTitleForCode(c.code, c.name);
+        return `
+          <div class="cart-item">
+            <div class="cart-top">
+              <div>
+                <div style="font-size:13px;font-weight:700;">${escapeHtml(c.code)} · ${escapeHtml(displayTitle)}</div>
+                <div class="muted">Lot: <strong>${escapeHtml(c.lot_no || '-')}</strong>${c.exp_date ? ' · EXP: ' + escapeHtml(c.exp_date) : ''}${c.note ? ' · ' + escapeHtml(c.note) : ''}${c.staff_id ? ' · รหัส ' + escapeHtml(c.staff_id) : ''}</div>
+              </div>
+              <div class="row-flex" style="gap:4px;">
+                <span class="badge ${isReturn ? 'b-return' : 'b-issue'}">× ${c.qty} ${escapeHtml(c.unit)}</span>
+                <button class="icon-btn" title="แก้ไขจำนวน" onclick="editCartItem('${mode}','${c.id}')">✏️</button>
+                <button class="icon-btn del" title="ลบออกจากตะกร้า" onclick="removeCartItem('${mode}','${c.id}')">🗑️</button>
+              </div>
             </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function submitCart(mode) {
@@ -1483,7 +1555,7 @@
       STATE.items.forEach(it => {
         const lots = STATE.lots.filter(l => l.code === it.code);
         const lotSummary = lots.map(l => `${l.lot_no || '-'}(${Number(l.qty || 0)},${l.lot_status || ''})`).join(', ');
-        const matchText = `${it.code} ${it.name} ${it.category} ${it.spec} ${lotSummary}`.toLowerCase();
+        const matchText = `${it.code} ${it.name} ${it.sap_code || ''} ${it.display_name || ''} ${it.category} ${it.spec} ${lotSummary}`.toLowerCase();
         if (q && !matchText.includes(q)) return;
 
         const cat = it.category || 'ทั่วไป';
@@ -1502,6 +1574,7 @@
         const rowsHtml = grouped[cat].map(({ item, lots }) => {
           const avail = Number(item.avail_qty || 0);
           const isLow = item.min_qty > 0 && avail <= item.min_qty;
+          const displayTitle = getDisplayTitleForCode(item.code, item.name);
           const lotChips = lots.length
             ? lots.map(l => {
                 const qLot = isQuarantineLot(l);
@@ -1512,7 +1585,7 @@
           const adminActions = adminMode
             ? `<div class="row-flex" style="gap:4px;margin-top:6px;justify-content:flex-end;">
                  <button class="icon-btn" title="แก้ไขสินค้า" onclick="openEditItemModal('${escapeHtml(item.code)}')">✏️</button>
-                 <button class="icon-btn del" title="ลบสินค้า" onclick="deleteStockItem('${escapeHtml(item.code)}','${escapeHtml(item.name)}')">🗑️</button>
+                 <button class="icon-btn del" title="ลบสินค้า" onclick="deleteStockItem('${escapeHtml(item.code)}','${escapeHtml(displayTitle)}')">🗑️</button>
                </div>`
             : '';
 
@@ -1520,7 +1593,7 @@
             <div class="stock-row">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <div>
-                  <div style="font-size:13px;font-weight:700;">${escapeHtml(item.code)} · ${escapeHtml(item.name)}</div>
+                  <div style="font-size:13px;font-weight:700;">${escapeHtml(item.code)} · ${escapeHtml(displayTitle)}</div>
                   ${item.spec ? `<div class="muted">${escapeHtml(item.spec)}</div>` : ''}
                   <div style="margin-top:4px;">${lotChips}</div>
                 </div>
@@ -1551,11 +1624,12 @@
         alert('เฉพาะ Admin เท่านั้นที่แก้ไขข้อมูลสินค้าได้');
         return;
       }
-      const it = STATE.items.find(x => x.code === code);
+      const it = getItemByCode(code);
       if (!it) return;
       document.getElementById('editItemCode').value = it.code;
       document.getElementById('editItemCodeLabel').textContent = `รหัสสินค้า: ${it.code}`;
       document.getElementById('editItemName').value = it.name || '';
+      document.getElementById('editItemSap').value = it.sap_code || '';
       document.getElementById('editItemCat').value = it.category || '';
       document.getElementById('editItemUnit').value = it.unit || 'ชิ้น';
       document.getElementById('editItemType').value = it.type_spec || '';
@@ -1578,6 +1652,7 @@
       const payload = {
         code: document.getElementById('editItemCode').value.trim(),
         name: document.getElementById('editItemName').value.trim(),
+        sap_code: document.getElementById('editItemSap').value.trim(),
         category: document.getElementById('editItemCat').value.trim() || 'ทั่วไป',
         unit: document.getElementById('editItemUnit').value.trim() || 'ชิ้น',
         type_spec: document.getElementById('editItemType').value.trim(),
@@ -1601,12 +1676,12 @@
       }, 'ยืนยันรหัส Admin', 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่แก้ไขข้อมูลสินค้าได้');
     }
 
-    function deleteStockItem(code, name) {
+    function deleteStockItem(code, displayTitle) {
       if (!isCurrentAdmin()) {
         alert('เฉพาะ Admin เท่านั้นที่ลบสินค้าได้');
         return;
       }
-      if (!confirm(`ยืนยันนำสินค้า "${code} · ${name}" ออกจากรายการสต็อกที่ใช้งานหรือไม่?`)) return;
+      if (!confirm(`ยืนยันนำสินค้า "${code} · ${displayTitle}" ออกจากรายการสต็อกที่ใช้งานหรือไม่?`)) return;
       ensureStaffThen(async (staffId) => {
         try {
           const res = await apiCall('deleteItem', { staff_id: staffId, code });
@@ -1654,7 +1729,10 @@
       const filtered = STATE.logs.filter(r => {
         if (r.type !== 'ISSUE' && r.type !== 'RETURN') return false;
         if (typeFilter !== 'all' && r.type !== typeFilter) return false;
-        const hay = `${r.code} ${r.name} ${r.staff_name} ${r.staff_id} ${r.lot_no} ${r.note} ${r.status}`.toLowerCase();
+        const item = getItemByCode(r.code);
+        const sapVal = r.sap_code || (item ? item.sap_code : '');
+        const displayTitle = getDisplayTitleForCode(r.code, r.name);
+        const hay = `${r.code} ${displayTitle} ${sapVal} ${r.staff_name} ${r.staff_id} ${r.lot_no} ${r.note} ${r.status}`.toLowerCase();
         if (q && !hay.includes(q)) return false;
         return true;
       });
@@ -1672,6 +1750,9 @@
         const isVoid = String(r.status || '').toLowerCase() === 'void';
         const auditText = extractAuditBadgeText(r.note);
         const accId = 'acc-' + i + '-' + String(r.log_id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const displayTitle = getDisplayTitleForCode(r.code, r.name);
+        const item = getItemByCode(r.code);
+        const sapVal = r.sap_code || (item ? item.sap_code : '-');
 
         const actionButtons = `
           <div class="row-flex" style="gap:4px;" onclick="event.stopPropagation();">
@@ -1691,7 +1772,7 @@
               <div class="log-summary-main">
                 <div class="log-title ${isVoid ? 'strike' : ''}">
                   ${typeBadge(r.type, r.status)}
-                  <span>${escapeHtml(r.code)} · ${escapeHtml(r.name)} (×${Number(r.qty || 0)})</span>
+                  <span>${escapeHtml(r.code)} · ${escapeHtml(displayTitle)} (×${Number(r.qty || 0)})</span>
                 </div>
                 <div class="log-meta">${escapeHtml(r.time)} · ${escapeHtml(r.staff_name || r.staff_id || '-')}${r.note ? ' · ' + escapeHtml(r.note) : ''}</div>
                 ${auditText ? `<div class="audit-note-line">${escapeHtml(auditText)}</div>` : ''}
@@ -1700,7 +1781,7 @@
             </div>
             <div class="log-detail">
               <div><strong>TxnID:</strong> ${escapeHtml(r.log_id)} · <strong>สถานะ:</strong> ${escapeHtml(r.status || 'Active')}</div>
-              <div><strong>Lot:</strong> ${escapeHtml(r.lot_no || '-')} · <strong>EXP:</strong> ${escapeHtml(r.exp_date || '-')}</div>
+              <div><strong>รหัส SAP:</strong> ${escapeHtml(sapVal || '-')} · <strong>Lot:</strong> ${escapeHtml(r.lot_no || '-')} · <strong>EXP:</strong> ${escapeHtml(r.exp_date || '-')}</div>
               <div><strong>ผู้ทำรายการ:</strong> ${escapeHtml(r.staff_name || '-')} (${escapeHtml(r.staff_id || '-')})</div>
               <div><strong>ห้อง / หมายเหตุ:</strong> ${escapeHtml(r.note || '-')}</div>
             </div>
@@ -1826,6 +1907,7 @@
         return;
       }
       const code = document.getElementById('newItemCode').value.trim();
+      const sapCode = document.getElementById('newItemSap').value.trim();
       const name = document.getElementById('newItemName').value.trim();
       const category = document.getElementById('newItemCat').value.trim() || 'ทั่วไป';
       const typeSpec = document.getElementById('newItemType').value.trim();
@@ -1844,6 +1926,7 @@
           const res = await apiCall('addItem', {
             staff_id: staffId,
             code,
+            sap_code: sapCode,
             name,
             category,
             type_spec: typeSpec,
@@ -1853,6 +1936,7 @@
             max_qty: maxQty
           });
           document.getElementById('newItemCode').value = '';
+          document.getElementById('newItemSap').value = '';
           document.getElementById('newItemName').value = '';
           document.getElementById('newItemType').value = '';
           document.getElementById('newItemSize').value = '';
